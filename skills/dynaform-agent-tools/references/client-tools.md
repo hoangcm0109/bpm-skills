@@ -22,7 +22,7 @@ Mọi lệnh ghi được **đọc lại để kiểm tra** — field bị khoá
 | Tool | Input | Ghi chú |
 |---|---|---|
 | `add_component` | `type`, `label`, `ref` (bắt buộc); `containerId?`, `tabId?`, `afterId?`, `required?` | `ref` snake_case, duy nhất. Trả `newId` rút gọn. `afterId` = chèn ngay sau anh em có sẵn (thay thế field tại chỗ) |
-| `update_component` | `componentId`, `key`, `value`; `viewport?` (`sm`\|`md`\|`lg`) | Một thuộc tính mỗi lần. `key` ∈ `label`, `placeholder`, `colSpan`, `colStart`, `alignSelf`, `visible`, `labelPosition`, `labelAlign`, `type`, `required`, `disabled`, `readonly`, `name`, `defaultValue`, `content` (+ `logic`, `eventHandlers`, `validations`, `options` do tool `set_*` ghi). Không `viewport` = giá trị gốc cho mọi màn |
+| `update_component` | `componentId`, `key`, `value`; `viewport?` (`sm`\|`md`\|`lg`) | Một thuộc tính mỗi lần. `key` ∈ `label`, `placeholder`, `colSpan`, `colStart`, `alignSelf`, `visible`, `labelPosition`, `labelAlign`, `type`, `required`, `disabled`, `readonly`, `name`, `defaultValue`, `content` (+ `logic`, `eventHandlers`, `validations`, `options` do tool `set_*` ghi). Không `viewport` = giá trị gốc cho mọi màn. Danh sách `key` này **không có `height`** (chiều cao control từ lib 6.6.0, xem `dynaform-layout`): muốn đặt thì ghi trong JSON rồi nạp bằng `load_form_json` / `save_form_design` (đã đối chiếu bằng cách tìm `height` trong `src/lib/ai/agent/tools.ts` của lib, chưa chạy thử tool) |
 | `remove_component` | `componentId` | Xoá cả con; tự dọn điều kiện/sự kiện tham chiếu tới nó |
 | `move_component` | `componentId`; `toContainerId?`, `tabId?`, `toIndex?` | Vào container / ra root / đổi thứ tự root |
 | `duplicate_component` | `componentId` | Trả id mới |

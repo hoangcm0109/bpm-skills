@@ -40,6 +40,7 @@ Không có công cụ kiểm tự động — đi hết danh sách này **trên 
 - [ ] Mỗi hàng cộng `colSpan` đúng 12 (hàng thiếu thì chỉnh `colSpan` hoặc căn phải bằng `colStart`); nút căn phải: `colSpan` 2–4 + `colStart`.
 - [ ] Control `colSpan` < 12 có `overrides.sm.properties.style.colSpan = "12"` (trừ khi chủ ý giữ nguyên trên mobile); không dùng `overrides.sm.styles`, không có khoá `lg`.
 - [ ] `alignSelf` ∈ `start center end stretch`; nút cạnh ô nhập có nhãn dùng `end`.
+- [ ] `styles.height` (nếu có) là chuỗi số px không kèm `px` (`"320"`), chỉ trên `textarea` `container` `signature` `json-tree` `table` `stat-cards`; `chart` `code` `image` `custom-embed` `wysiwyg-editor` dùng khoá chiều cao riêng của chúng.
 
 ## F. Sự kiện và flow
 

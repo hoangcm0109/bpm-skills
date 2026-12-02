@@ -73,6 +73,7 @@ Chỉ cần gọi skill này (`/bpm-skills:dynaform-build-form <yêu cầu>`) ho
 
 - Mỗi vùng chứa là lưới **12 cột**; `colSpan` 1–12 (mặc định 12 = cả hàng) tính trong vùng đó, `colStart` căn cột bắt đầu. Hàng cộng đủ 12: 6+6, 4+4+4, 3+3+3+3, 8+4, 9+3. Input/select ngắn = 6 hoặc 4; textarea, table, wysiwyg-editor = 12; nút = 12 hoặc 2–4 + `colStart` căn phải. **Bảng cột theo từng control: `../dynaform-layout/SKILL.md` §2.**
 - Nút đứng cạnh ô nhập có nhãn trong cùng hàng: `"alignSelf": "end"` trên nút (căn dọc: `start` mặc định | `center` | `end` | `stretch`).
+- Muốn control cao hơn nội dung (lib ≥ 6.6.0): `styles.height` = chuỗi số px (`"320"`, không kèm `px`) cho `textarea`, `container`, `signature`, `json-tree`, `table`, `stat-cards`; `chart` / `code` / `image` / `custom-embed` / `wysiwyg-editor` dùng khoá chiều cao riêng. Chi tiết: `../dynaform-layout/SKILL.md` §1.
 - Responsive **desktop trước**: `colSpan` gốc áp mọi cỡ; đổi theo cỡ bằng `overrides.md` / `overrides.sm` (md < 1024px, sm < 768px — `form-json.md` §7). **Tự thêm** `sm.colSpan = "12"` cho control có `colSpan` < 12 để xuống một cột trên mobile. **Đừng** viết `overrides.sm.styles` — lib bỏ qua.
 - Con khai trong `children_schema`; thêm `parent_tab_id` khi cha là `tab`/`steps` (id trong `tabs[]`/`steps[]`) hoặc `columns` (`col-0`, `col-1`…; `columns.spans` tổng 12). `grid`: con **không** có `parent_tab_id`, lấp ô theo thứ tự, mỗi ô 1 con. `container`/`list`/`form-loop`: chỉ lồng.
 - `dialog` variant `form`/`custom` mới có con; confirmation/info dùng `dialog.title/description`.

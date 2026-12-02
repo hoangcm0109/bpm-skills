@@ -186,13 +186,13 @@ Cấp cha đứng trước cấp con. Chi tiết (phụ thuộc, điền sẵn, 
 
 ## 7. `styles` và `overrides` (bố cục)
 
-`styles` chỉ cần khoá khác mặc định (giá trị là **chuỗi**): `colSpan` (`"1"`–`"12"`, mặc định 12), `colStart` (`"auto"` hoặc `"1"`–`"12"`; `colStart + colSpan − 1 ≤ 12`), `alignSelf` (`start` mặc định, không ghi | `center` | `end` | `stretch`), `showLabel` (`yes`\|`no`; `text` và `custom-embed` đặt `"no"`), `labelPosition`, `visible`, và với nút `icon`, `iconPosition`, `buttonWidth`, `buttonAlign`.
+`styles` chỉ cần khoá khác mặc định (giá trị là **chuỗi**): `colSpan` (`"1"`–`"12"`, mặc định 12), `colStart` (`"auto"` hoặc `"1"`–`"12"`; `colStart + colSpan − 1 ≤ 12`), `alignSelf` (`start` mặc định, không ghi | `center` | `end` | `stretch`), `height` (chuỗi số px như `"320"`, không kèm `px`, là `min-height`; chỉ `textarea` `container` `signature` `json-tree` `table` `stat-cards`, lib ≥ 6.6.0 — `chart` `code` `image` `custom-embed` `wysiwyg-editor` ghi ở khoá riêng của chúng, xem `dynaform-layout`), `showLabel` (`yes`\|`no`; `text` và `custom-embed` đặt `"no"`), `labelPosition`, `visible`, và với nút `icon`, `iconPosition`, `buttonWidth`, `buttonAlign`.
 
 `overrides` theo cỡ màn hình, **desktop trước** (giá trị gốc áp mọi cỡ): chỉ lib đọc `md` (< 1024px) và `sm` (< 768px), đặt trong `properties.style`:
 ```jsonc
 "overrides": { "md": { "properties": { "style": { "colSpan": "6" } } }, "sm": { "properties": { "style": { "colSpan": "12" } } } }
 ```
-**Mặc định nên làm**: control nào có `colSpan` < 12 thì thêm `sm.colSpan = "12"` (và `sm.colStart = "auto"` nếu có `colStart`) để xuống một cột trên mobile. Không viết `overrides.sm.styles` — lib bỏ qua. Công thức bố cục, số cột theo control: skill `dynaform-layout`.
+**Mặc định nên làm**: control nào có `colSpan` < 12 thì thêm `sm.colSpan = "12"` (và `sm.colStart = "auto"` nếu có `colStart`) để xuống một cột trên mobile. Không viết `overrides.sm.styles` — lib bỏ qua. `height` cũng đổi được theo cỡ: `overrides.sm.properties.style.height = "240"`. Công thức bố cục, số cột theo control: skill `dynaform-layout`.
 
 ## 8. Validation, sự kiện, logic
 
@@ -254,7 +254,7 @@ Lối thoát **cuối cùng** (khi mọi control có sẵn không đáp ứng); 
 | `placeholder`, `helpText`, `hidden`, `disabled`, `readonly`, `attributes`, `content` | `editable_props.properties.*` |
 | `required` / `requiredMessage` | `properties.required: true` **và** `validation_schema[{type:"required", value:"yes", errorMessage}]` |
 | `validations` | `validation_schema[]` |
-| `colSpan`, `colStart`, `alignSelf`, `styles` | `editable_props.styles.*` (giá trị là chuỗi) |
+| `colSpan`, `colStart`, `alignSelf`, `height`, `styles` | `editable_props.styles.*` (giá trị là chuỗi) |
 | `overrides` (`{ sm: { colSpan: 12 } }`) | `editable_props.overrides.sm.properties.style.colSpan` |
 | `default` | `default_values` |
 | `dataType` | `variables.data_type` |

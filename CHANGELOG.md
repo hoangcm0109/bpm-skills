@@ -3,6 +3,20 @@
 Phiên bản plugin (`version` trong manifest) tăng mỗi khi nội dung skill đổi — Claude Code chỉ cập nhật khi `version` tăng.
 Cách cập nhật: xem [README → Cài đặt & cập nhật](README.md#cài-đặt--cập-nhật).
 
+## 0.16.0 — 2026-12-02 (khớp lib v6.6.0: chiều cao control tính bằng px)
+
+Lib `v6.6.0` (2026-12-02) đã push tag; bản này đồng bộ skill từ `v6.5.0` lên `v6.6.0`. Lib thêm khoá JSON `editable_props.styles.height` (chuỗi số px, áp làm `min-height`, đổi được theo viewport) cho 6 loại control; 5 loại đã có ô chiều cao riêng giữ nguyên chỗ cũ. Thuần thêm khoá, lib cũ bỏ qua. Host: `mfe-dynaform` và `mfe-workflow` ghim `#v6.6.0` (đã push ngày 2026-12-02), `mfe-shell-app` vẫn nạp tgz 6.5.0 (đọc `package.json` cùng ngày).
+
+- **`dynaform-layout`**: mục `height` ở §1 cạnh `alignSelf` (6 loại dùng `styles.height`, nghĩa `min-height`, riêng `stat-cards` / `table`, 5 loại giữ khoá riêng, `overrides.sm.height`).
+- **`dynaform-build-form`** (`SKILL.md`, `references/form-json.md` §7 và §10, `references/checklist.md`): `height` là chuỗi số px không kèm `px`, danh sách loại hỗ trợ, ví dụ `overrides.sm.properties.style.height`, một dòng kiểm.
+- **`dynaform-components`**: một dòng "Chiều cao control" liệt kê khoá theo từng loại.
+- **`dynaform-embed-lib`** (+ `references/examples.md`): tag mẫu `#v6.6.0`, mẹo lockfile pnpm (tag object `16a93f3…` → commit `2786d00…`), trạng thái ba host, mục "Từ 6.6.0".
+- **`dynaform-mfe-module`**: mfe-dynaform ghim `#v6.6.0`.
+- **`dynaform-agent-tools`** (`references/client-tools.md`): ghi chú `update_component` không có khoá `height`.
+- **`README.md`**: dòng "khớp lib" `v6.6.0`, thêm yêu cầu tag `v6.6.0` cho `styles.height`.
+- **Không đổi skill**: tay kéo ở góc dưới trái canvas và ô "Chiều cao" ở sidebar (chỉ giao diện người dựng tay).
+- **Chưa làm / chưa kiểm**: chưa dựng form có `styles.height` rồi lưu qua MCP dynaform-service để xem server giữ khoá này; chỉ đối chiếu ở lib (`toGroupJSON` ghi mọi khoá `properties.style` khác mặc định ra `editable_props.styles`). Mới thử trên canvas với `textarea`, `stat-cards`, `table`; `container`, `signature`, `json-tree`, `chart`, `code`, `image`, `custom-embed`, `wysiwyg-editor` chưa thử bằng trình duyệt. Chưa thử `overrides` tablet / mobile, chưa chạy thử code React xuất ra. Việc `update_component` không có `height` chỉ dựa trên tìm `height` trong `tools.ts`, chưa chạy tool.
+
 ## 0.15.0 — 2026-12-02 (khớp lib v6.5.0: chart ECharts, gauge gộp vào chart, dataset_mapping, biến môi trường ở thêm chỗ)
 
 Lib `v6.2.0` (2026-11-30) → `v6.5.0` (2026-12-02) đã push tag; bản này đồng bộ skill từ `v6.1.0` lên `v6.5.0`, gộp luôn phần "chưa phát hành" về chart đã viết trước đó (nay đã có tag `v6.4.0`). Host: `mfe-dynaform` và `mfe-workflow` ghim `#v6.5.0`, `mfe-shell-app` nạp tgz 6.5.0 (đọc `package.json` ngày 2026-12-02).
