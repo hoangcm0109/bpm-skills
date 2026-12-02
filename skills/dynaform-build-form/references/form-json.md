@@ -116,7 +116,7 @@ Quy tắc:
 | json-tree | advanced | DfsJsonTree | Braces | JSON Tree | form |
 | code | advanced | code | Code2 | Code | form |
 | chart | advanced | DfsFormChart | ChartColumn | Biểu đồ | content |
-| gauge | advanced | DfsFormGauge | Gauge | Đồng hồ đo | content |
+| gauge (lib ≤ v6.3.1; từ v6.4.0 là kind `gauge` của `chart`, đừng dùng `type: "gauge"` cho lib mới) | advanced | DfsFormGauge | Gauge | Đồng hồ đo | content |
 | record-picker | choose | DfsRecordPickerField | LayoutList | Record Picker | form |
 | record-gallery | choose | DfsRecordGalleryField | GalleryVerticalEnd | Record Gallery | form |
 | stat-cards | choose | DfsStatCardsField | ChartColumn | Stat Cards | form |

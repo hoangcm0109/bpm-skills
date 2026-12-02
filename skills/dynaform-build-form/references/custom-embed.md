@@ -16,7 +16,7 @@ Viết bằng khoá gọn cho dễ đọc; khi dựng JSON, `embed` quy đổi t
   "reason": "record-picker chỉ có thẻ ảnh; cần danh sách có tìm kiếm + bảng bước mở rộng theo bộ được chọn",
   "embed": {
     "valueType": "none",                                   // none | string | number | boolean | array | object
-    "inputs":  [{ "name": "keyword", "field": "keyword" }],  // host → embed (field: name của field trong form; hoặc "ref": đường dẫn layout)
+    "inputs":  [{ "name": "keyword", "field": "keyword" }],  // host → embed (field: name của field trong form; hoặc "ref": đường dẫn layout; lib ≥ 6.4.0: "dataset": { "source": "<id DataSource>" } — bảng dữ liệu của nguồn, xem dynaform-components)
     "outputs": [{ "name": "picked", "to": "picked_id" }],    // embed → form (dfb.publish) — field đích phải tồn tại
     "events":  ["select"],                                  // dfb.emit("select") → handler { "event": "embed:select", ... }
     "code": "…"                                             // xem bên dưới

@@ -64,13 +64,33 @@ Một form đi qua DEV → STG → PROD thường gọi API ở **địa chỉ k
 - **Tên**: IN_HOA_GẠCH_DƯỚI, bắt đầu bằng chữ, tối đa 64 ký tự (`^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$`), không trùng tên hệ thống (`NOW`, `ENV`…). Form JSON chỉ giữ **tên**; giá trị nằm ở Variable Service.
 - **Biến là gì**: một biến `constant` ở Variable Service (`scope: global`, `key_path` = tên), mỗi môi trường một giá trị `value_per_env: { dev, stg, prod }`. **Chỉ có ba môi trường này** — `TEST`/`UAT`/`LAB`/… không có giá trị, `@{NAME}` ở đó không được thay.
 - **Tạo/sửa biến** (người dùng làm, **agent không có tool tạo biến**): trang **Biến môi trường** của mfe-dynaform (`/env-variables`; sửa giá trị PROD cần quyền admin), hoặc ngay trong hộp Data Source: ô Base URL → chuyển "Nhập trực tiếp" sang "Biến môi trường" → chọn biến hoặc "Tạo biến". Bảng xem trước hiện địa chỉ thật của DEV/STG/PROD; biến thiếu giá trị ở môi trường nào thì ghi "Thiếu …". Không tìm thấy biến cần dùng thì hỏi người dùng tên biến — đừng tự đặt tên rồi coi như đã có.
-- **Viết được ở đâu**: chuỗi dưới các khoá `baseUrl`/`base_url`, `url`, `endpoint`, `pathParams`/`path_params`, `queryParams`/`query_params`, `params_mapping`, `headers`, `body`, `connection_config`, `request_config`, `auth_config`, và `url` của step `call_api`. Chuỗi ở chỗ khác (nhãn, nội dung, mã `custom-embed`) **không** bị coi là tham chiếu.
+- **Viết được ở đâu**: chuỗi dưới các khoá `baseUrl`/`base_url`, `url`, `endpoint`, `pathParams`/`path_params`, `queryParams`/`query_params`, `params_mapping`, `headers`, `body`, `connection_config`, `request_config`, `auth_config`, và `url` của step `call_api`. **Từ lib 6.3.0** thêm: `url` của step `navigate` (`"@{PORTAL}/home"`), url + giá trị header của upload file, `href` của control Link, `src` / url liên kết của control Image; ô nhập các chỗ này trong builder có nút `{ }` chọn biến. Chuỗi ở chỗ khác (nhãn, nội dung, mã `custom-embed`) **không** bị coi là tham chiếu.
 - **Lúc chạy**: server chọn giá trị theo **môi trường của chính form** và trả `env_values`; lib thay `@{NAME}` ngay trước khi gửi request (select, `call_api`, bảng, submit). Mở form theo `idForm` mà host không truyền `envValues` thì lib (≥ 5.8.3) tự gọi `GET v1/env-variables`; môi trường không có giá trị thì không thay gì.
 - **Publish**: server chặn nếu form tham chiếu biến thiếu giá trị hoặc chưa kích hoạt ở môi trường đích — điền đủ giá trị trước khi chuyển môi trường.
 - **Là hằng không bí mật** (lưu plaintext): không dùng cho token, mật khẩu, API key.
-- **Chưa thay biến / chưa kiểm**: `queries` của layout runtime, nút submit kiểu cũ (`submitApiConfig`), `navigate.download`, upload file, bảng tải từ xa. Đừng dùng `@{NAME}` ở đó; nếu bắt buộc, thử trong preview.
+- **Chưa thay biến / chưa kiểm**: `queries` của layout runtime, nút submit kiểu cũ (`submitApiConfig`), bảng tải từ xa; lib < 6.3.0 còn thêm `navigate` (kể cả `download`), upload file, Link, Image. Theo tài liệu lib 6.3.0, các chỗ này vẫn là chuỗi thường: URL chuyển hướng của hộp thoại submit, giá trị header của `queries` layout runtime, path / query params của Data Source (chọn biến form), nhãn của Link. Đừng dùng `@{NAME}` ở những chỗ đó; nếu bắt buộc, thử trong preview. Tên biến cũng không được walker `REF_KEYS` nhận ở các khoá `authConfig`, `linkUrl`, `uploadApiUrl`: duyệt JSON phía server theo khoá sẽ không thấy tham chiếu ở đó. Trong body JSON, `@{NAME}` phải nằm trong chuỗi (`"@{API_KEY}"`), nút chọn biến không tự thêm dấu nháy.
 - **Thử**: mở preview đúng môi trường. Step `call_api` có `continueOnError: true` sẽ **nuốt lỗi** khi thiếu giá trị biến (không toast, không request) — khi thử đừng bật.
-- Cần **lib ≥ 5.8.3** (5.8.0 thêm biến; 5.8.2 sửa `call_api` bị chặn nhầm; 5.8.3 tự lấy giá trị khi mở theo `idForm`). Host ghim tag cũ hơn thì `@{NAME}` còn nguyên khi chạy.
+- Cần **lib ≥ 5.8.3** (5.8.0 thêm biến; 5.8.2 sửa `call_api` bị chặn nhầm; 5.8.3 tự lấy giá trị khi mở theo `idForm`). Host ghim tag cũ hơn thì `@{NAME}` còn nguyên khi chạy. Phần thêm ở `navigate`, upload, Link, Image cần **lib ≥ 6.3.0**.
+
+## Bảng dữ liệu của nguồn — `dataset_mapping` (lib ≥ 6.4.0)
+
+Control hiển thị (hiện là `chart`, và `custom-embed` qua `inputs.from.dataset`) không tự bóc payload bằng `dataPath` mà đọc một **bảng dữ liệu** (`{ fields: [{ name, type, label? }], rows }`) do nguồn định nghĩa **một lần**. Cấu hình nằm ở `dataset_mapping` của connection (có trên cả `api`, `hard`, `database`), **tách khỏi** `response_mapping` (cái này vẫn lo biến và option của select, không đổi). Giao diện: dialog Data Source → card **Dataset mapping** (có xem trước bảng).
+
+```jsonc
+"dataset_mapping": {
+  "shape": "records",            // records (mặc định) | keyed | values | scalar | columnar | tree
+  "root": "data.items",          // đường dẫn tới mảng / object cần đọc; rỗng = chính payload
+  "fields": [ { "name": "amount", "from": "stats.total", "type": "number", "label": "Số tiền" } ]
+}
+```
+
+- `shape`: `records` mảng object → mỗi phần tử một hàng; `keyed` `{ "CNTT": 120 }` → hàng `name`/`value` (đổi tên bằng `keyAs`/`valueAs`); `values` `[3,5,4]` → hàng `i`/`value` (`indexAs`); `scalar` một object → một hàng; `columnar` `{ labels, datasets }` → hàng `label`/`series`/`value`; `tree` `{ name, value, children }` → hàng phẳng `name`/`parent`/`value`.
+- `fields[]`: `name` (khoá của field trong bảng, không phải đường dẫn — nên không chứa dấu chấm), `from` (đường dẫn trong phần tử nguồn, mặc định bằng `name`), `type` (`string` | `number` | `date` | `boolean` | `number[]`; `number` ép "1,5" → 1.5, giá trị không phải số → null), `label`. Bỏ `fields` thì lấy mọi khoá cấp một và đoán kiểu.
+- `reshape`: `unpivot` (cột → hàng: `keep`, `columns`, `nameAs`, `valueAs`) rồi `pivot` (`index`, `seriesField`, `valueField`).
+- Nguồn **không** có `dataset_mapping` thì được đoán: mảng object = `records`.
+- Control tự chọn thêm `transforms` (`aggregate` theo field, `sort`, `limit`) trên bảng đó; đó là việc của control, không phải của nguồn.
+- Chart `dynamic` đọc qua mapping thì `categoryKey` / `series[].key` là **tên field của bảng**, `dataPath` bị bỏ qua (`root` làm việc đó). Chart `static` / `variable` / `request` vẫn nhận hàng như cũ.
+- Chưa kiểm: nguồn `api` thật (lib mới có test đơn vị cho phần dựng giá trị; đã thử trong builder với nguồn `hard`). Khoá JSON lấy từ mã và tài liệu của lib, chưa dựng form có `dataset_mapping` rồi lưu qua MCP.
 
 ## Giá trị điền sẵn / nạp từ host
 

@@ -42,7 +42,7 @@ Số dưới là **gợi ý thiết kế** để form đều và đọc được
 | `table`, `matrix`, `timeline`, `descriptions`, `record-picker`, `record-gallery`, `sortable-list`, `json-tree`, `code`, `custom-embed` | **12** | Control dữ liệu rộng |
 | `stat-cards` | **12** | Tự chia thẻ bên trong |
 | `chart` | **12** | Mặc định cả hàng; hai biểu đồ cạnh nhau thì **6** |
-| `gauge` | **4** | Mặc định 4 — ba đồng hồ một hàng |
+| `gauge` (lib ≤ v6.3.1) / `chart` kind gauge (lib ≥ 6.4.0) | **4** | Mặc định 4 — ba đồng hồ một hàng |
 | `text` (tiêu đề / đoạn) | **12** | Tiêu đề nhóm: `text` ở đầu `container` |
 | `image` | **4**–**6** (ảnh đại diện cạnh form) hoặc **12** (banner) | |
 | `divider` | **12** | |

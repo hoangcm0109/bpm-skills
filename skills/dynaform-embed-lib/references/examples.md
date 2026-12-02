@@ -26,7 +26,7 @@ Dữ liệu trong ví dụ là giả; URL/gateway thay bằng của bạn, **kh�
 
 ```jsonc
 // package.json của host
-"@dnu/dynaform-builder": "git+http://git.dnu.edu.vn/dnu/fe_dynaform.git#v6.0.0"
+"@dnu/dynaform-builder": "git+http://git.dnu.edu.vn/dnu/fe_dynaform.git#v6.5.0"
 ```
 
 ```tsx

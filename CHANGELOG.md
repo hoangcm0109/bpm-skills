@@ -3,6 +3,19 @@
 Phiên bản plugin (`version` trong manifest) tăng mỗi khi nội dung skill đổi — Claude Code chỉ cập nhật khi `version` tăng.
 Cách cập nhật: xem [README → Cài đặt & cập nhật](README.md#cài-đặt--cập-nhật).
 
+## 0.15.0 — 2026-12-02 (khớp lib v6.5.0: chart ECharts, gauge gộp vào chart, dataset_mapping, biến môi trường ở thêm chỗ)
+
+Lib `v6.2.0` (2026-11-30) → `v6.5.0` (2026-12-02) đã push tag; bản này đồng bộ skill từ `v6.1.0` lên `v6.5.0`, gộp luôn phần "chưa phát hành" về chart đã viết trước đó (nay đã có tag `v6.4.0`). Host: `mfe-dynaform` và `mfe-workflow` ghim `#v6.5.0`, `mfe-shell-app` nạp tgz 6.5.0 (đọc `package.json` ngày 2026-12-02).
+
+- **`dynaform-components`**: chart vẽ bằng ECharts từ lib 6.4.0 (tuỳ chọn dashboard, combo `series[].mark`, `interactions`, `headerControl`, `@{field}`, `advanced.option`); kiểu mới radar / scatter / heatmap / funnel / treemap / candlestick / vòng đồng tâm qua `properties.chart.spec`; **gauge là kind của `chart`** (không còn `type: "gauge"` cho lib mới); sửa câu "chưa có giao diện chỉnh `dataset_mapping`" (nay có card Dataset mapping); `custom-embed` thêm `inputs.from.dataset`.
+- **`dynaform-data-source`**: mục mới "Bảng dữ liệu của nguồn — `dataset_mapping`" (các `shape`, `fields`, `reshape`, cách chart đọc qua mapping); `@{NAME}` dùng thêm ở `navigate` (kể cả download), upload file, Link, Image từ lib 6.3.0, kèm các chỗ vẫn là chuỗi thường.
+- **`dynaform-logic-events`**: step `navigate` nhận `@{NAME}` (lib ≥ 6.3.0).
+- **`dynaform-embed-lib`**: tag mẫu `#v6.5.0`, mẹo lockfile pnpm (tag object `a45d9bd…` → commit `69c6174…`), trạng thái ba host, các mục "Từ 6.3.0 / 6.4.0 / 6.5.0" (ECharts và kiểu chart mới thay cho mục "chưa phát hành"; bảng dữ liệu chung; Data Source làm lại giao diện, không đổi props).
+- **`dynaform-mfe-module`** (+ `references/examples.md`): tag pin `v6.5.0`; hai backend (`REACT_APP_BACKEND_DYNAFORM_URL` riêng, `resolveDynaformBackendUrl()` cho Provider; `REACT_APP_BACKEND_URL` chỉ còn cho Shell), `StandaloneShellProvider` (`@dnu/mfe-shell-runtime`), header `x-tenant-domain`.
+- **`dynaform-layout`, `dynaform-build-form`** (`SKILL.md`, `form-json.md`, `custom-embed.md`): dòng gauge ghi rõ "lib ≥ 6.4.0 là kind của `chart`"; `custom-embed` thêm `dataset`.
+- **`README.md`**: dòng "khớp lib" `v6.5.0`, thêm yêu cầu tag cho `@{NAME}` mới (`v6.3.0`) và chart / `dataset_mapping` (`v6.4.0`).
+- **Không đổi skill**: json viewer của tab JSON (6.2.0), panel `custom-embed` dựng lại (6.3.0, chỉ giao diện), ẩn panel khi xem trước (6.3.1), giao diện Data Source mới (6.5.0). Tính năng kéo giãn chiều cao control đang làm dở trong lib, chưa có tag nên chưa ghi.
+- **Chưa làm / chưa kiểm**: chưa dựng thử form có chart kiểu mới, `headerControl` hay `dataset_mapping` rồi lưu qua MCP; khoá JSON lấy từ tài liệu và mã lib (đối chiếu với `src/lib/ai/schemas/chart.ts` và `core/data-source/dataset-mapping.ts`), không phải từ bản chạy thật. Nguồn `api` thật với `dataset_mapping` / `from.dataset` chưa thử. `dynaform-agent-tools` chưa đối chiếu: lib thêm `ChartAISchema` cho agent nhưng chưa xem cách agent dùng. Chưa kiểm `@{NAME}` ở `queries` của layout runtime. Con số kích thước chunk ECharts lấy từ ghi chú của lib, chưa đo lại ở 6.5.0.
 ## 0.14.1 — 2026-11-27 (ẩn skill phụ khỏi menu `/`)
 
 Chỉ để `bpm-skills:dynaform-build-form` hiện trong gợi ý khi gõ `/`. 9 skill phụ (`dynaform-agent-tools`, `-components`, `-data-source`, `-embed-lib`, `-form-design`, `-layout`, `-logic-events`, `-mfe-module`, `-validation`) thêm `user-invocable: false` vào frontmatter: người dùng không gọi trực tiếp nữa, nhưng Claude vẫn tự nạp khi skill chính hoặc ngữ cảnh cần. Không đổi nội dung hướng dẫn.

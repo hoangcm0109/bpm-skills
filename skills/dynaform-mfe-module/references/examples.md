@@ -515,7 +515,7 @@ export default function FormEditorPage({ forceMode }: { forceMode?: "editor" | "
 ```
 
 Chỉ mở editor cho version `draft`, với `id` + môi trường của version đang chọn. Cấu hình URL lib **duy nhất** qua `DynamicFormBuilderProvider` trong `app/App.tsx`
-(`backendUrl` = gốc gateway, bọc bằng `useMemo`; lib v6 không còn `shellUrl`); CSS lib import ở `bootstrap.tsx` — xem `../../dynaform-embed-lib/references/examples.md` §1–§3.
+(`backendUrl` = gốc gateway dynaform — `resolveDynaformBackendUrl()` — bọc bằng `useMemo`; lib v6 không còn `shellUrl`); CSS lib import ở `bootstrap.tsx` — xem `../../dynaform-embed-lib/references/examples.md` §1–§3.
 
 ## Checklist trước khi báo xong
 
