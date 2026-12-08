@@ -3,6 +3,12 @@
 Phiên bản plugin (`version` trong manifest) tăng mỗi khi nội dung skill đổi — Claude Code chỉ cập nhật khi `version` tăng.
 Cách cập nhật: xem [README → Cài đặt & cập nhật](README.md#cài-đặt--cập-nhật).
 
+## 0.16.1 — 2026-12-08 (bổ sung: `navigate` chạy SPA hay tải lại trang)
+
+Chỉ thêm tài liệu, không đổi theo tag lib. Nội dung đối chiếu mã nguồn `fe_dynaform` (`lib/action-flow/runtime/form-adapter.ts`, `layout-bridge.ts`, `runtime/LayoutRenderer.tsx`, `engine/executors.ts`); cơ chế cầu nối router có từ lib 3.1.6.
+
+- **`dynaform-logic-events`**: mục §7.17 "Chuyển trang giữa các form" — bảng `navigate` chạy ở đâu thì làm gì (form thường: `window.location.href` tải lại cả trang; layout + `adapter.navigate`: router host, SPA; `newTab`), quy ước đường dẫn tuyệt đối kèm tiền tố mfe và gom tiền tố vào một chỗ khi sinh form bằng script, việc host phải làm (route → form + `dataUserFill`, remount theo route, `adapter` ổn định có `http`), ví dụ `RuntimeAdapter.navigate`, và cách đổi route SPA với form thường bằng `emit_event` + `window` listener. Thêm dòng cảnh báo ở §8 và ở bảng step.
+
 ## 0.16.0 — 2026-12-02 (khớp lib v6.6.0: chiều cao control tính bằng px)
 
 Lib `v6.6.0` (2026-12-02) đã push tag; bản này đồng bộ skill từ `v6.5.0` lên `v6.6.0`. Lib thêm khoá JSON `editable_props.styles.height` (chuỗi số px, áp làm `min-height`, đổi được theo viewport) cho 6 loại control; 5 loại đã có ô chiều cao riêng giữ nguyên chỗ cũ. Thuần thêm khoá, lib cũ bỏ qua. Host: `mfe-dynaform` và `mfe-workflow` ghim `#v6.6.0` (đã push ngày 2026-12-02), `mfe-shell-app` vẫn nạp tgz 6.5.0 (đọc `package.json` cùng ngày).

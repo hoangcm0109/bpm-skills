@@ -169,7 +169,7 @@ Chỉ tham chiếu tới `name` đã có trong form và `$steps.<id>` có trong 
 | `dialog` | `action`: `open\|close\|toggle`, `target` (name dialog/drawer/bottom-sheet); `fillFromRow?`, `awaitSubmit?` | mở từ dòng loop/list → nội dung dialog đọc dòng đó. `fillFromRow: true` (flow chạy cho một dòng: hành động hàng của table, dòng loop): control trong dialog có **tên biến trùng khoá của dòng** được điền sẵn. `awaitSubmit: true`: mở dialog rồi **dừng ở step này** — nút xác nhận / gửi của dialog (footer action `confirm`/`submit`) cho flow chạy tiếp, `output.values` = giá trị trong dialog; đóng dialog bằng cách khác (X, Esc, click ngoài) → flow dừng, không báo lỗi |
 | `confirm` | `message` (chuỗi hoặc ValueSource, có `{{$row.data.name}}`), `title?`, `confirmLabel?` (mặc định "Tiếp tục"), `cancelLabel?` (mặc định "Hủy"), `destructive?` (nút đỏ) | hỏi người dùng đồng ý trước khi chạy tiếp (thay confirm modal). Bấm Hủy / Esc → **flow dừng lặng lẽ** (xem "Huỷ" bên dưới) |
 | `show_message` | `level`: `success\|error\|warning\|info`, `message` (chuỗi hoặc ValueSource, có `{{…}}`) | toast |
-| `navigate` | `url` (có `{{…}}`; lib ≥ 6.3.0 cũng nhận `@{NAME}` biến môi trường, ví dụ `@{PORTAL}/home`), `newTab?`, `delayMs?`, `pathMapping?`, `queryMapping?`, `download?: { authConfig?, fileName? }` | `download` tải file **tại tab hiện tại** kèm header Authorization. `delayMs` để người dùng kịp đọc toast. Chỉ `https://` hoặc đường dẫn nội bộ |
+| `navigate` | `url` (có `{{…}}`; lib ≥ 6.3.0 cũng nhận `@{NAME}` biến môi trường, ví dụ `@{PORTAL}/home`), `newTab?`, `delayMs?`, `pathMapping?`, `queryMapping?`, `download?: { authConfig?, fileName? }` | `download` tải file **tại tab hiện tại** kèm header Authorization. `delayMs` để người dùng kịp đọc toast. Chỉ `https://` hoặc đường dẫn nội bộ. **Đổi trang kiểu SPA hay tải lại trang tuỳ nơi form chạy — xem §7.17** |
 | `push_table` | `tableId`, `mode`: `rows\|request`, `rows`/`total` (mode rows), body (mode request), `keepPage?` | đẩy dữ liệu vào `table` / `record-gallery`; `request` = bảng tự gọi lại API của nó (về trang 1; `keepPage: true` giữ trang). **Trong ví dụ khoá gọn viết `tableId` = name của table; khi viết JSON phải là `item_control.id` của table** |
 | `embed_command` | `target` (name custom-embed), `command`, `payload?` | gửi lệnh vào embed đang hiển thị (`dfb.onCommand`) |
 | `emit_event` | `eventName`, `payload?: { khoá: ValueSource }` | phát `CustomEvent` ra `window` cho app host lắng nghe |
@@ -413,6 +413,44 @@ Khai ở `properties.table.actionColumn.actions[]` (khoá gọn: `props.table.ac
 - Dialog mở từ hàng bảng đứng **trước** table trong mảng; nút xác nhận của dialog dùng footer action `confirm` (không kiểm tra form) hoặc `submit` (kiểm tra các trường trong dialog).
 - Cấu hình cũ (confirm, mở dialog, gọi Data Source, redirect) ở form lưu từ trước **vẫn chạy** (lib tự chuyển thành flow khi bấm; builder hiển thị "chuyển từ cấu hình cũ"). Sự kiện `table-row-action` giai đoạn `response` không còn bắn cho hành động chạy bằng flow.
 
+### 7.17 Chuyển trang giữa các form (SPA hay tải lại trang)
+
+Một màn hình nghiệp vụ thường là **nhiều form JSON**, mỗi màn một form, nối nhau bằng step `navigate` (danh sách → chi tiết → danh sách…). Step `navigate` không có `newTab` chạy khác nhau tuỳ **nơi form đang chạy** (theo `lib/action-flow/runtime/form-adapter.ts` + `layout-bridge.ts` của `fe_dynaform`; có từ lib 3.1.6):
+
+| Form chạy ở đâu | `navigate` làm gì |
+|---|---|
+| `DynamicCoreBuilder` `release` / `preview` với **form JSON thường** (không có Sub-form / layout) | `window.location.href = url` → **tải lại cả trang**. Prop `adapter` bị bỏ qua với form thường |
+| `release` với **layout** (design có Sub-form hoặc `layout_runtime.form.enabled`) **và** host cấp `adapter.navigate` | gọi `adapter.navigate({ path: url })` → **router của host đổi route (SPA)**, không tải lại trang |
+| Layout nhưng host **không** cấp `adapter.navigate` | như hàng đầu: tải lại cả trang |
+| `newTab: true` | `window.open(url, "_blank", "noopener,noreferrer")`, bất kể ở đâu |
+
+Quy ước khi dựng các form nối nhau:
+
+- `url` được xử lý xong rồi mới đưa cho router: `{{…}}`, `@{NAME}` (lib ≥ 6.3.0), `pathMapping` / `queryMapping`. Chuỗi cuối (kể cả `?query`) đi **nguyên văn** vào `path`; lib **không** tự thêm tiền tố hay tách query — host tự tách nếu router cần.
+- Viết đường dẫn **tuyệt đối theo route thật của host**, gồm cả tiền tố của mfe: `/student-request/requests/review/{{$row.data.id}}`. Đổi tiền tố/route của host thì phải sửa lại URL trong mọi form → khi sinh form bằng script, gom tiền tố vào **một hằng / một hàm tạo step `navigate`** thay vì ghi tay ở từng nút. Chỉ `https://` hoặc đường dẫn nội bộ.
+- Host cần: (1) một route cho mỗi đường dẫn, mỗi route nạp đúng form (`idForm` hoặc `form`) và dữ liệu điền sẵn (`dataUserFill`) lấy từ tham số đường dẫn / query; (2) remount form khi route đổi (đặt `key` theo route) để không giữ state của màn trước; (3) nếu dùng SPA kiểu layout: `adapter` ổn định (`useMemo`) có `http` (bắt buộc) và `navigate`.
+
+```tsx
+import type { RuntimeAdapter } from "@dnu/dynaform-builder";
+// router = react-router (useNavigate) / next/navigation (useRouter)…
+const adapter = useMemo<RuntimeAdapter>(() => ({
+  http: myHttp,                                   // bắt buộc: host gắn token, xử lý CORS/proxy
+  navigate: ({ path }) => navigate(path),         // path = url đã resolve, có thể kèm "?ids=…"
+}), [navigate]);
+// <DynamicCoreBuilder config={{ mode: "release" }} data={{ dataFormDesign: layoutOrForm }} adapter={adapter} />
+```
+
+**Chỉ có form thường nhưng muốn đổi route kiểu SPA** (không muốn dựng layout): thay `navigate` bằng `emit_event` — lib phát `CustomEvent` ra `window`, host lắng nghe rồi tự gọi router:
+
+```jsonc
+{ "id": "go", "type": "emit_event", "eventName": "app:navigate",
+  "payload": { "path": { "type": "template", "template": "/student-request/requests/review/{{$row.data.id}}" } } }
+```
+```ts
+window.addEventListener("app:navigate", (e) => navigate((e as CustomEvent).detail.path));
+```
+(`payload` nhận mọi `ValueSource`: `template`, `ref`, `literal`.)
+
 ## 8. Giới hạn & lưu ý
 
 - **Export code React** chỉ mang dialog / link / API đơn giản; `load`, `condition` và flow phức tạp chỉ chạy ở runtime (preview / viewer / SDK).
@@ -421,6 +459,7 @@ Khai ở `properties.table.actionColumn.actions[]` (khoá gọn: `props.table.ac
 - Bảng: **hành động hàng chạy flow riêng** (`actions[].flow`, §7.16). Link ô của cột và nút footer có sẵn của dialog vẫn có đường logic riêng (chưa đi qua `eventHandlers`) — cấu hình trong builder.
 - Mở/đóng dialog luôn qua step `dialog` (key theo dialog), kể cả từ hàng bảng; dialog mở từ dòng loop/list đọc dữ liệu dòng đó.
 - `required` thay đổi động: dùng `field_state` `require`/`optional` (đừng đặt `required: true` cứng cho control cần bật/tắt — `../dynaform-validation/SKILL.md`).
+- `navigate` ở form thường **tải lại cả trang**; chỉ đổi route SPA khi form chạy trong layout và host cấp `adapter.navigate` (§7.17).
 - Gỡ lỗi: builder có **Sơ đồ + chạy thử + trace từng step** (`docs/ACTION_ENGINE.md`); mỗi lần gọi API test trong editor nhập giá trị mẫu cho các field flow đọc.
 
 ## 9. Ví dụ
