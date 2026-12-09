@@ -427,7 +427,7 @@ Một màn hình nghiệp vụ thường là **nhiều form JSON**, mỗi màn m
 Quy ước khi dựng các form nối nhau:
 
 - `url` được xử lý xong rồi mới đưa cho router: `{{…}}`, `@{NAME}` (lib ≥ 6.3.0), `pathMapping` / `queryMapping`. Chuỗi cuối (kể cả `?query`) đi **nguyên văn** vào `path`; lib **không** tự thêm tiền tố hay tách query — host tự tách nếu router cần.
-- Viết đường dẫn **tuyệt đối theo route thật của host**, gồm cả tiền tố của mfe: `/student-request/requests/review/{{$row.data.id}}`. Đổi tiền tố/route của host thì phải sửa lại URL trong mọi form → khi sinh form bằng script, gom tiền tố vào **một hằng / một hàm tạo step `navigate`** thay vì ghi tay ở từng nút. Chỉ `https://` hoặc đường dẫn nội bộ.
+- Viết đường dẫn **tuyệt đối theo route thật của host**, gồm cả tiền tố của mfe: `/student-request/requests/review/{{$row.data.id}}`. Đổi tiền tố/route của host thì phải sửa lại URL trong mọi form → khi sinh form bằng script, gom tiền tố vào **một hằng / một hàm tạo step chuyển trang** (`navigate` hoặc `emit_event`) thay vì ghi tay ở từng nút. Chỉ `https://` hoặc đường dẫn nội bộ.
 - Host cần: (1) một route cho mỗi đường dẫn, mỗi route nạp đúng form (`idForm` hoặc `form`) và dữ liệu điền sẵn (`dataUserFill`) lấy từ tham số đường dẫn / query; (2) remount form khi route đổi (đặt `key` theo route) để không giữ state của màn trước; (3) nếu dùng SPA kiểu layout: `adapter` ổn định (`useMemo`) có `http` (bắt buộc) và `navigate`.
 
 ```tsx
@@ -440,16 +440,20 @@ const adapter = useMemo<RuntimeAdapter>(() => ({
 // <DynamicCoreBuilder config={{ mode: "release" }} data={{ dataFormDesign: layoutOrForm }} adapter={adapter} />
 ```
 
-**Chỉ có form thường nhưng muốn đổi route kiểu SPA** (không muốn dựng layout): thay `navigate` bằng `emit_event` — lib phát `CustomEvent` ra `window`, host lắng nghe rồi tự gọi router:
+**Chạy trong `mfe-shell-app` (shell đã có router SPA).** Shell render mỗi menu item có `id_form` bằng `DynamicFormBuilder` `release` — form thường, không layout, không `adapter` — nên step `navigate` tải lại cả trang. Đổi route SPA bằng `emit_event` tên **`mfe:shell:navigate`**: shell lắng nghe `CustomEvent` này trên `window` (remote có thể dùng event bus `shell:navigate`) rồi gọi `navigate` của react-router (theo `mfe-shell-app/src/App.tsx`: `NavigateRequest`, `resolveNavigateTarget`, `isReachablePath`):
 
 ```jsonc
-{ "id": "go", "type": "emit_event", "eventName": "app:navigate",
+{ "id": "go", "type": "emit_event", "eventName": "mfe:shell:navigate",
   "payload": { "path": { "type": "template", "template": "/student-request/requests/review/{{$row.data.id}}" } } }
+// hoặc path có tham số route + giá trị: payload = { path: "/rule/:id/edit" (literal), id: { ref tới giá trị } }
 ```
-```ts
-window.addEventListener("app:navigate", (e) => navigate((e as CustomEvent).detail.path));
-```
-(`payload` nhận mọi `ValueSource`: `template`, `ref`, `literal`.)
+
+- `payload` là bản ghi phẳng, mỗi khoá là một `ValueSource` (`template`, `ref`, `literal`). `path` bắt buộc, có thể chứa `:param` và `?query` ghép sẵn (vd `/student-request/requests/batch?ids={{$form.current.values.sel_ids}}`); `params` / `query` (object) cũng được nhận, và **mọi khoá phẳng khác** (vd `id`) được coi là tham số route để điền vào `:id` của `path`.
+- Đích phải **với tới được**: nằm trong `routePath` của một module khả dụng hoặc khớp `path` của một menu / submenu (kể cả path có tham số như `/requests/review/:id`). Đích khác bị bỏ qua im lặng (không lỗi, không toast). Thiếu tham số cho `:param` → shell ghi cảnh báo console `thiếu tham số route` và không chuyển.
+- Đổi route thì form đích được remount (`key` theo `pathname`). `dataUserFill` của form đích = query của URL < giá trị tĩnh trong `id_form` (vd `?mode=edit`) < tham số route (vd `:id` → field `id`): form đích đọc `id` / `ids`… từ đó rồi tự nạp dữ liệu (API / `call_api`).
+- Việc cấu hình: mỗi màn là một menu item / submenu có `id_form` (vd path `/student-request/requests/review/:id`); thiếu menu item thì `ModuleRuntime` không biết form nào để render và `isReachablePath` chặn event.
+- `emit_event` **không có `delayMs`**: toast và đổi route xảy ra cùng lúc, toast có thể mất khi form bị remount — chưa kiểm trong shell thật, thử trước khi dựa vào.
+- Host khác (không phải `mfe-shell-app`) tự quy định tên sự kiện và cách lắng nghe (`window.addEventListener(<tên>, e => navigate(e.detail.path))`); form viết giống hệt, chỉ đổi `eventName`.
 
 ## 8. Giới hạn & lưu ý
 
@@ -459,7 +463,7 @@ window.addEventListener("app:navigate", (e) => navigate((e as CustomEvent).detai
 - Bảng: **hành động hàng chạy flow riêng** (`actions[].flow`, §7.16). Link ô của cột và nút footer có sẵn của dialog vẫn có đường logic riêng (chưa đi qua `eventHandlers`) — cấu hình trong builder.
 - Mở/đóng dialog luôn qua step `dialog` (key theo dialog), kể cả từ hàng bảng; dialog mở từ dòng loop/list đọc dữ liệu dòng đó.
 - `required` thay đổi động: dùng `field_state` `require`/`optional` (đừng đặt `required: true` cứng cho control cần bật/tắt — `../dynaform-validation/SKILL.md`).
-- `navigate` ở form thường **tải lại cả trang**; chỉ đổi route SPA khi form chạy trong layout và host cấp `adapter.navigate` (§7.17).
+- `navigate` ở form thường **tải lại cả trang**; đổi route SPA khi form chạy trong layout + `adapter.navigate`, hoặc (form thường trong `mfe-shell-app`) bằng `emit_event` `mfe:shell:navigate` (§7.17).
 - Gỡ lỗi: builder có **Sơ đồ + chạy thử + trace từng step** (`docs/ACTION_ENGINE.md`); mỗi lần gọi API test trong editor nhập giá trị mẫu cho các field flow đọc.
 
 ## 9. Ví dụ
