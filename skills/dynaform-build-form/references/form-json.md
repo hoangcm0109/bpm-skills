@@ -157,7 +157,7 @@ Theo type — mỗi khoá nằm cùng cấp trong `properties`:
 | `bottom-sheet` | `bottomSheet` `{ …như dialog }` |
 | `container` | kiểu hiển thị nằm ở `styles` (§7): `containerType` (`div`\|`card`\|`fieldset`), `showBorder` (`yes`\|`no`), `borderType`, `showShadow` (`yes`\|`no`, chỉ card có viền, lib ≥ v5.9.0; thiếu khoá = có bóng), `paddingTop`/`paddingRight`/`paddingBottom`/`paddingLeft` (chuỗi số px; lib không đặt padding mặc định). Tiêu đề container **không lưu được** — dùng control `text` |
 | mọi control | `custom` `{ className, css, control: {className, css}, label: {className, css} }` (CSS thuần + class Tailwind; skill `dynaform-components` › Style tuỳ chỉnh) |
-| `table`, `file`, nút… | cấu hình sâu theo skill `dynaform-components` (`table.rowClickActionKey`, cột `cellType: "lines"`, `fileValidations.localOnly`; nút: `variant`, `color`) |
+| `table`, `file`, nút… | cấu hình sâu theo skill `dynaform-components` (`table.rowClickActionKey`, `table.rowSelectionDisabledWhen` từ 6.8.2, cột `cellType: "lines"`, `fileValidations.localOnly`; nút: `variant`, `color`); danh mục Define gom request `define` (lib ≥ 6.10.0 cho `select`/`radio-group`/`checkbox-group`); `image.urlField` và `visibleWhen`/`readonlyWhen` cho form import (lib ≥ 6.7.0) |
 | `custom-embed` | `embed` — xem §9 |
 | mọi control có hành vi | `eventHandlers` — xem §8 |
 

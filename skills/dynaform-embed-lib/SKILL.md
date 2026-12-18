@@ -11,12 +11,12 @@ Lib phát hành bằng **git tag** `vX.Y.Z` của repo `fe_dynaform`, `dist/lib`
 ## 1. Cài đặt
 
 ```jsonc
-"@dnu/dynaform-builder": "git+http://git.dnu.edu.vn/dnu/fe_dynaform.git#v6.6.0"
+"@dnu/dynaform-builder": "git+http://git.dnu.edu.vn/dnu/fe_dynaform.git#v6.10.1"
 ```
 
-(`v6.6.0` là tag mới nhất lúc viết skill, `package.json` ở tag ghi `6.6.0`. Các prop ghi "từ 4.5.0" ở dưới cần tag ≥ 4.5.0. Repo chỉ có tag `v5.2.0` rồi nhảy tới `v5.6.7` — **không có tag riêng cho 5.3.0 → 5.6.6**; mọi tính năng của các bản đó nằm trong `v5.6.7`, xem "Từ 5.3.0" bên dưới.)
+(`v6.10.1` là tag mới nhất lúc viết skill, `package.json` ở tag ghi `6.10.1`. Các prop ghi "từ 4.5.0" ở dưới cần tag ≥ 4.5.0. Repo chỉ có tag `v5.2.0` rồi nhảy tới `v5.6.7` — **không có tag riêng cho 5.3.0 → 5.6.6**; mọi tính năng của các bản đó nằm trong `v5.6.7`, xem "Từ 5.3.0" bên dưới.)
 
-- **pnpm + tag có chú thích**: `pnpm install` ghi vào `pnpm-lock.yaml` mã của *tag object* (v6.6.0: `16a93f3…`), lần cài `--frozen-lockfile` sau sẽ lỗi. Thay bằng mã **commit** của tag (`git ls-remote <repo> 'refs/tags/v6.6.0^{}'` → `2786d00…`) ở mọi chỗ trong lockfile.
+- **pnpm + tag có chú thích**: `pnpm install` ghi vào `pnpm-lock.yaml` mã của *tag object* (v6.10.1: `3ea7c25…`), lần cài `--frozen-lockfile` sau sẽ lỗi. Thay bằng mã **commit** của tag (`git ls-remote <repo> 'refs/tags/v6.10.1^{}'` → `4289473…`) ở mọi chỗ trong lockfile.
 
 - Luôn `git+http://` (http thường → `TAR_BAD_ARCHIVE`) và **pin tag**; không dùng `#main`/nhánh.
 - Peer (**từ 5.0.0**, `feat!`): `react`, `react-dom` ≥ 18, `lucide-react` ≥ 0.562 < 2, `@sth87/shadcn-design-system` ≥ 0.2.7 < 0.4, `@tanstack/react-query` ^5, `@dnd-kit/core` ^6.1, `@dnd-kit/sortable` ^10, `@dnd-kit/utilities` ^3.2.2, `zod` ^4, `react-hook-form` ^7.56 — **host phải tự cài** (trước 5.0.0 các gói này bundle trong lib; lib ≤ 4.x không cần khai). Host không cần bọc `QueryClientProvider` riêng cho lib.
@@ -33,7 +33,7 @@ Lib chia hai lớp: **builder-core** (`src/lib/builder-core`, bộ kéo thả + 
 | `DynamicFormBuilder` (+ `Props`, `Mode`, `Handle`) | `DynamicCoreBuilder` (+ `Props`, `Mode`, `Handle`) | builder-core |
 | `DynaformBuilder` (+ `Props`, `Error`) | `DynamicFormBuilder` (+ `Props`, `Error`) | builder-host |
 | `DynaformBuilderProvider` | `DynamicFormBuilderProvider` | builder-host |
-| `DynamicFormBuilderHandle` (handle của core) | vẫn export, là alias của `DynamicCoreBuilderHandle` (dùng cho `ref` của host) | — |
+| `DynamicFormBuilderHandle` (handle của core) | vẫn export, từ v6.9.0 là `DynamicCoreBuilderHandle & { getFormHandle?(id) }` (bổ sung `getFormHandle` khi dùng `idForms`, tương thích ngược với host cũ) | — |
 | `shellUrl` trong config Provider, `bootstrapStandaloneAuth` | **bỏ** — lib không chuyển trang khi 401 nữa | builder-host |
 | `docs/DYNAFORM_BUILDER_INTEGRATION.md` / `docs/DYNAMIC_FORM_BUILDER_INTEGRATION.md` | `docs/DYNAMIC_FORM_BUILDER_INTEGRATION.md` (host) / `docs/DYNAMIC_CORE_BUILDER_INTEGRATION.md` (core) | — |
 
@@ -52,6 +52,7 @@ import { DynamicFormBuilderProvider } from "@dnu/dynaform-builder";
 - `backendUrl` = **gốc gateway**: lib tự suy `…/query/v1/…` (GET) và `…/command/v1/…` (ghi). Có thể truyền riêng `queryUrl` / `commandUrl`.
 - **Đăng nhập là việc của host** (từ 6.0.0): lib chỉ gửi cookie `access_token` của phiên host dạng `Authorization: Bearer`. 401 (như mọi lỗi khác) được ném thành `ApiError` — lib không chuyển trang, không xoá cookie. Lib < 6 có `shellUrl` (redirect `{shellUrl}/login` khi 401); từ 6.0.0 truyền `shellUrl` là lỗi typecheck.
 - `config` phải ổn định (useMemo) — đừng tạo object mới mỗi render.
+- Tuỳ chọn `config.define` (`DefineConfig`, từ **6.10.0**): cấu hình gom danh mục Define (`def-bus-group/list`) dùng chung toàn app; hoặc gọi `setGlobalDefineConfig()` / `clearDefineBatchCache()` (khi đổi session/tenant) — xem `docs/DEFINE_BATCHING.md`.
 - Tuỳ chọn khác: `setRuntimeConfig()`, `useDynaformConfig()`.
 
 ## 3. Component host-ready — `DynamicFormBuilder`
@@ -68,7 +69,7 @@ Tự gọi API (form-design, item-controls, variables, save…) rồi render eng
 | `preview` | overlay có header + nút đóng |
 | `release` | runtime thuần cho người dùng cuối, theo kích thước parent |
 
-Props chính: `idForm` (bắt buộc nếu không truyền `form`), `environment` (tuỳ chọn, `DEV|STG|PROD`… — có thì GET kèm `?environment=`; id form đã gắn với một môi trường nên thường không cần truyền), `onSaved`, `onSaveDraft`, `onSaveAsControl`,
+Props chính: `idForm` (bắt buộc nếu không truyền `form` / `idForms`), `idForms` (từ 6.9.0, preview/release — render nhiều form xếp dọc), `environment` (tuỳ chọn, `DEV|STG|PROD`… — có thì GET kèm `?environment=`; id form đã gắn với một môi trường nên thường không cần truyền), `activeOnly` (từ 6.9.2, mặc định `false`, gửi `?active=true` để lấy bản đang kích hoạt theo `environment`), `onSaved`, `onSaveDraft`, `onSaveAsControl`,
 `onError`, `onClose`, `onSubmitForm`, `onNext`/`onPrev`, `onCreateVariable`, `dataVariableExisting`, `envValues` (từ 5.8.0), `embedPolicy`, `onMessage`, `debugTrace`, `showCloseButton`, `className`.
 - Remount khi `idForm` hoặc `environment` đổi.
 - **Cache theo `mode` (lib ≥ 5.6.7)**: `preview`/`release` giữ form đã tải trong cache (xem lại thì hiện ngay; quá **60 giây** thì tải lại ngầm rồi thay nội dung khi xong; bỏ khỏi cache sau 10 phút), form nhúng (`loadFormById`) cũng được dùng chung request và giữ 60 giây (lỗi không được giữ). `editor` **không** dùng cache — luôn tải mới, vì editor không hydrate lại từ dữ liệu cũ; danh sách nhóm item control chỉ tải ở `editor`. Hệ quả: vừa lưu/publish xong mà mở `release` ngay có thể thấy bản cũ tối đa ~60 giây; cần ngay thì truyền `form` (xem bên dưới) thay vì `idForm`.
@@ -89,7 +90,7 @@ Props chính: `idForm` (bắt buộc nếu không truyền `form`), `environment
   - 5.6.4 — `reset-button` mặc định `type="reset"` (trước đây thành submit → mở modal "Dữ liệu form đã gửi").
   - 5.6.5 — PDF nhúng bằng blob; nút xem/tải/xoá file không còn gửi form.
   - 5.6.6 → 5.6.7 (git chỉ có tag `v5.6.7`, không tách được từng bản; task-log của lib gom chung một lần release) — `tab`: `tabs[].hideWhen` ẩn tab theo điều kiện (xem `dynaform-components`); cache theo `mode` ở `DynamicFormBuilder` (mục 3); `file` `localOnly` xem trước được bằng blob URL tạm (thu hồi khi đóng dialog) — theo chú thích trong code lib, file Word/Excel/PowerPoint cần URL công khai nên không xem trước được với `local-file://`.
-  - Cần các tính năng trên thì pin `#v5.6.7` (hoặc mới hơn). Ngày 2026-12-02 `mfe-dynaform` và `mfe-workflow` ghim `#v6.6.0`, `mfe-shell-app` vẫn nạp `vendor/dnu-dynaform-builder-6.5.0.tgz` (chưa nâng) (kiểm lại `package.json` trước khi khẳng định; cả ba lên 6.0.0 từ 2026-11-26).
+  - Cần các tính năng trên thì pin `#v5.6.7` (hoặc mới hơn). Ngày 2026-12-18 `mfe-dynaform` và `mfe-workflow` ghim `#v6.10.1`, `mfe-shell-app` nạp `vendor/dnu-dynaform-builder-6.10.1.tgz` (kiểm lại `package.json` trước khi khẳng định).
   - Phần lib **chưa tag** (ví dụ agent bridge — `createSseRunAgentTurn`, `defineClientTool`, props `runAgentTurn`…: **không** có trong `v5.6.7`, mới là thay đổi chưa commit ở working tree của `fe_dynaform`): dùng qua shell bằng `yarn build:lib:shell` ở `fe_dynaform` (đóng gói `vendor/dnu-dynaform-builder-<ver>.tgz` vào `mfe-shell-app`, sửa `package.json`), rồi `pnpm install` ở shell và **khởi động lại shell** — cài khi dev server đang chạy làm thư mục lib biến mất, shell báo `ENOENT … dist/lib/style.css`. Runner `mfe-dynaform` ghim tag thì **không** có bản chưa tag.
 - **Từ 5.8.0 → 5.8.3** (có tag; mục này chỉ ghi phần **biến môi trường** — các thay đổi 5.7.x chưa đối chiếu ở đây): form viết địa chỉ API bằng `@{NAME}` / `${NAME}` (cách dùng và luật tên: `dynaform-data-source` › Địa chỉ API theo môi trường).
   - 5.8.0 — lib thay `@{NAME}` ngay trước khi gửi request chạy ở trình duyệt (`call_api`, select, bảng, submit) bằng giá trị trong `env_values` (gốc form hoặc `form_content`, do endpoint render trả cạnh `bound_variables`); prop **`envValues`** (`Record<string, string>`) của `DynamicFormBuilder` ghi đè `env_values`; ô "Biến môi trường" trong Data Source (chọn/tạo biến, bảng xem trước DEV/STG/PROD).
@@ -97,7 +98,7 @@ Props chính: `idForm` (bắt buộc nếu không truyền `form`), `environment
   - 5.8.2 — sửa `call_api` có URL là `@{NAME}` bị chặn nhầm là "tham số đường dẫn chưa điền" (không gửi request, lỗi bị `continueOnError` nuốt).
   - 5.8.3 — **mở theo `idForm` mà host không truyền `envValues` và form chưa có `env_values`** thì lib tự gọi `GET v1/env-variables` và dùng giá trị của môi trường form đang chạy (`environment` truyền vào, không có thì `environment` của form, mặc định `DEV`). Trước 5.8.3 host mở theo `idForm` phải tự truyền `envValues`. Truyền `envValues` thì lib **không** gọi. Chỉ `DEV`/`STG`/`PROD` có giá trị; môi trường khác (`UAT`, `CORE`…) thì `@{NAME}` giữ nguyên.
   - Lưu ý khi host mở theo `idForm`: endpoint `v1/env-variables` trả giá trị **cả ba môi trường** cho trình duyệt (chỉ dùng của môi trường hiện tại) và token của người dùng cuối phải gọi được endpoint này; không gọi được thì lib bỏ qua im lặng. Nếu không muốn lộ, host dùng endpoint render (server trả `env_values` đúng một môi trường) hoặc truyền `envValues` sẵn.
-  - Chưa thay biến ở 5.8.x (còn nguyên `@{NAME}`): `queries` của layout runtime, nút submit kiểu cũ, `navigate.download`, upload file, bảng tải từ xa. **Từ 6.3.0** step `navigate` (cả `download`), upload file, Link và Image đã thay được — xem mục "Từ 6.3.0".
+  - Chưa thay biến ở 5.8.x (còn nguyên `@{NAME}`): `queries` của layout runtime, nút submit kiểu cũ, `navigate.download`, upload file, bảng tải từ xa. **Từ 6.3.0** step `navigate` (cả `download` — và từ **6.10.1** thay trong cả `headers` và `body`), upload file, Link và Image đã thay được. Từ **6.8.0** biến môi trường lọc/tạo theo `project_id` của form, và từ **6.9.3** `GET v1/form-designs/:id` trả sẵn `env_values` (chỉ fallback gọi `v1/env-variables` nếu thiếu) — xem các mục tương ứng bên dưới.
 - **Từ 5.9.0**: container `styles.showShadow: "no"` (card có viền mà không bóng).
 - **Từ 6.0.0** (`feat!`, có tag): đổi tên hai lớp và bỏ `shellUrl` / `bootstrapStandaloneAuth` — bảng "Đổi tên ở v6.0.0" ở mục 1. Không đổi props hay hành vi khác.
 - **Từ 6.1.0** (có tag): control hiển thị cho màn dashboard — `chart` (cột / đường / vùng / tròn / donut), `gauge` (đồng hồ đo) và thẻ KPI của `stat-cards` (`format`, `unit`, `deltaPath`, `deltaInverted`, `sparklinePath`); `chart` tự gọi API được (`data.mode: "request"`). Chi tiết: `dynaform-components` › "Dashboard". `recharts` được bundle trong một chunk riêng (~620 kB, chỉ tải khi form có biểu đồ) nên host **không** phải cài thêm gói. Form cũ không đổi; lib < 6.1.0 gặp `chart`/`gauge` sẽ báo "type không có trong registry".
@@ -107,6 +108,19 @@ Props chính: `idForm` (bắt buộc nếu không truyền `form`), `environment
 - **Cũng từ 6.4.0 — bảng dữ liệu chung**: nguồn dữ liệu (`BaseConnection`) có thêm `dataset_mapping` (cách biến payload thành bảng), chart đọc qua nó, và `custom-embed` nhận bảng đó bằng `inputs.from.dataset` (xem `dynaform-data-source`, `dynaform-components`). Trong dialog Data Source có card **Dataset mapping**. Thuần thêm khoá, lib cũ bỏ qua.
 - **Từ 6.5.0** (có tag, 2026-12-02): làm lại giao diện Data Source trong builder (danh sách dạng bảng, form API chia 4 tab, drawer rộng hơn). Không đổi props, JSON hay hành vi chạy.
 - **Từ 6.6.0** (có tag, 2026-12-02): chiều cao control tính bằng px — khoá mới `editable_props.styles.height` (chuỗi số px, `min-height`, đổi được theo viewport) cho `textarea`, `container`, `signature`, `json-tree`, `table`, `stat-cards`; `chart` / `code` / `image` / `custom-embed` / `wysiwyg-editor` giữ khoá chiều cao riêng. Trên canvas có tay kéo ở góc dưới trái và ô "Chiều cao" ở sidebar. Chi tiết: `dynaform-layout`. Thuần thêm khoá, lib cũ bỏ qua; không đổi props.
+- **Từ 6.7.0** (có tag, 2026-12-04): ngữ cảnh người dùng runtime (`setRuntimeUser` / `getRuntimeUser` / `resetRuntimeUser` — cung cấp `$runtime.user.*` và `@{runtime.user.*}`, tự fallback đọc JWT từ cookie `access_token`); `navigate.download` hỗ trợ `POST` kèm body JSON và `headers`; `RequestFieldMapping.omitEmpty`; hỗ trợ form import (`properties.image.urlField`, `properties.visibleWhen`/`readonlyWhen`, `columns` tới 12 bucket).
+- **Từ 6.8.0 → 6.8.2** (có tag, 2026-12-04 → 2026-12-09):
+  - 6.8.0 — biến môi trường `@{NAME}` theo **project của form**: editor lọc và tạo biến theo `project_id` của form (form không gắn project sẽ khoá tạo biến), đọc hết các trang biến; giá trị env đăng ký theo từng lớp và tự gỡ khi form unmount (không lẫn giữa hai project).
+  - 6.8.1 — gom toast lỗi lưu form thành một thông báo gọn.
+  - 6.8.2 — `table` bật `rowSelection` (`checkbox`/`radio`) xuất mảng dòng đang chọn thành giá trị field của bảng + bắn event `change`; thêm `props.table.rowSelectionDisabledWhen`.
+- **Từ 6.9.0 → 6.9.3** (có tag, 2026-12-09 → 2026-12-15):
+  - 6.9.0 — prop `idForms?: string[]` (chỉ `preview`/`release`, ưu tiên `form` > `idForms` > `idForm`, editor bỏ qua + cảnh báo): render nhiều form độc lập xếp dọc, luôn bật `isolatedState`, không thanh nút riêng từng form; `ref` là handle gộp (`onSubmit()` / `onNext()` validate mọi form và trả `Record<id, data>` hoặc `null` nếu có form lỗi / chưa tải xong; thêm `getFormHandle?(id)`).
+  - 6.9.1 — mở theo `idForm` ở `preview`/`release` chờ tải biến môi trường xong rồi mới hiện form (tránh table/control mount sớm gửi nguyên `@{NAME}`); sửa `file` `localOnly` giữ lại file vừa chọn.
+  - 6.9.2 — prop `activeOnly?: boolean` (mặc định `false`; `true` gửi `?active=true` để lấy bản active theo `environment` cho shell runtime); loading/lỗi ở `release` hiện inline thay vì phủ toàn màn hình.
+  - 6.9.3 — nguồn dữ liệu `database` giữ cấu hình khi lưu/tải và tự resolve runtime qua `POST /v1/form-instances/:form_id/field-change` (hoặc host ghi đè qua `setDatabaseSourceResolver`); `DynamicFormBuilder` đăng ký thẳng `env_values` từ `GET /v1/form-designs/:id` (chỉ fallback gọi `GET /v1/env-variables` khi cả `envValues` lẫn `form.env_values` đều chưa có); `REF_KEYS` bổ sung `authConfig`, `linkUrl`, `uploadApiUrl`, `uploadHeaders`, `uploadAuth`.
+- **Từ 6.10.0 → 6.10.1** (có tag, 2026-12-17 → 2026-12-18):
+  - 6.10.0 — **Define batching** (`def-bus-group/list`): gom nhiều control danh mục (`select`, `radio-group`, `checkbox-group`) thành 1 HTTP request; cấu hình 2 cấp (`DynamicFormBuilderProvider config.define` / `object_source_spec.defineConfig` + `properties.define` trên control), `autoBatchLegacy: true` tự gom cả control API cũ, export `clearDefineBatchCache` / `getDefineConfig` / `setGlobalDefineConfig` (`docs/DEFINE_BATCHING.md`).
+  - 6.10.1 — `navigate.download` thay `@{NAME}` trong cả `headers` và `body` (trước đó chỉ thay ở `url`).
 - **Từ 4.8.0**: `properties.style.alignSelf` (căn dọc control trong hàng lưới), hành động từng dòng của `table` chạy action flow (`actions[].flow`, `$row`), step `confirm`, `dialog.fillFromRow` / `awaitSubmit`; grid giữ đúng ô khi lưu/nạp và không xoá control khi thả; CSS "Ô nhập" của button không còn ăn thanh công cụ canvas. Form lưu bằng bản cũ vẫn chạy (cấu hình hành động hàng cũ tự chuyển thành flow khi bấm).
 - **Từ 4.6.0**: `ref.current.loadFormJson(json, { snapshot?, progress? })` thay toàn bộ form của editor từ host (build dần; editor chỉ đọc `dataFormDesign` lúc mount); canvas có hiệu ứng build dần. Mọi control nhận **CSS thuần + class Tailwind** (`properties.custom`, panel "CSS tuỳ chỉnh" ở tab Thiết kế; host tắt bằng `embedPolicy.allowCustomCss: false`). Control `table-filter` đã **gỡ** (không migrate): form cũ hiện khung cảnh báo tại chỗ đó.
 - `onError` (**4.4.0**, editor): gọi khi lưu form / lưu thành control thất bại; lib đã tự toast message chi tiết của server và `console.error` toàn bộ response. `error` = `{ action, message, status?, details[], body?, cause }` để host ghi log riêng.
@@ -184,4 +198,4 @@ Props `DynamicFormBuilder` (chỉ mode editor, cần lib có agent bridge): `run
 
 `references/examples.md` — 13 ví dụ TSX bám đúng props thật của lib: cài đặt + CSS, Provider, màn editor, release có nút riêng + `ref.onSubmit()`, nhiều form trên một trang (`isolatedState`), `DynamicCoreBuilder` thuần, `config.http` (axios), `controls` / `rawControl` / `defineControl`, `loadFormJson`, `embedPolicy`, lib build local, `onError`.
 
-Tài liệu gốc: `docs/DYNAMIC_FORM_BUILDER_INTEGRATION.md`, `docs/DYNAMIC_CORE_BUILDER_INTEGRATION.md`, `docs/SDK_EVENTS.md`, `docs/lib-release-guide.md`.
+Tài liệu gốc: `docs/DYNAMIC_FORM_BUILDER_INTEGRATION.md`, `docs/DYNAMIC_CORE_BUILDER_INTEGRATION.md`, `docs/DEFINE_BATCHING.md`, `docs/SDK_EVENTS.md`, `docs/lib-release-guide.md`.

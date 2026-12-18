@@ -31,7 +31,7 @@ Chỉ cần gọi skill này (`/bpm-skills:dynaform-build-form <yêu cầu>`) ho
 6. **Nạp form** (chọn theo ngữ cảnh):
    - Trong builder: nút *Open JSON* (`open-json-dialog`) → dán JSON → xem lại trên canvas, chỉnh tay nếu cần rồi Save (builder xuất lại bản đầy đủ — bản nên lưu).
    - Trong app host: truyền vào `data.dataFormDesign` của `DynamicCoreBuilder` (mode `editor` | `preview` | `release`), hoặc `form={…}` của `DynamicFormBuilder` (lib ≥ 4.5.0) — xem `../dynaform-embed-lib/SKILL.md`.
-   - Lưu thành form trên backend: module mfe-dynaform **không còn dialog tạo form** — form mới được tạo trong workspace của BPM (nút "Đi tới workspace để tạo form" mở `{REACT_APP_BPM_URL}/workflow/workspaces`); sau đó mở editor của form đó và dán JSON (xem `../dynaform-mfe-module/SKILL.md`). Không tự gọi API ghi nếu người dùng chưa yêu cầu.
+   - Lưu thành form trên backend: trong `mfe-dynaform`, form thường có nút **"Tạo form mới"** (chọn Project, mặc định `application_code: "DFS"`); form thuộc workflow được tạo trong workspace của BPM (nút "Đi tới workspace" mở `{REACT_APP_BPM_URL}/workflow/workspaces`), sau đó mở editor của form đó và dán JSON (xem `../dynaform-mfe-module/SKILL.md`). Không tự gọi API ghi nếu người dùng chưa yêu cầu.
    - Lưu qua MCP `save_form_design` (khi người dùng yêu cầu rõ): **bọc mỗi control gốc trong vỏ ngoài** `{ kind, data_lang, sort_order, variable_name, item_control }` — xem `references/form-json.md` §13. Thiếu `data_lang` ở vỏ ngoài ⇒ server trả `400`.
 7. **Báo cáo**: liệt kê field đã dựng (name, type, bắt buộc), logic/event đã gắn, phần chưa làm được hoặc cần người dùng cấu hình thêm (data source thật, URL API, quyền). Nêu riêng: mỗi `custom-embed` đã dùng (kèm lý do control có sẵn không đáp ứng và bước "mở builder → Lưu" để sinh Tailwind) và mỗi field `hidden` còn giữ (kèm lý do). Nói rõ **chưa có công cụ kiểm tự động**: JSON mới chỉ được tự kiểm theo checklist, nên mở trong builder/preview để xác nhận.
 
@@ -83,7 +83,8 @@ Chỉ cần gọi skill này (`/bpm-skills:dynaform-build-form <yêu cầu>`) ho
 
 - Option tĩnh: `variables.data_source` loại `hard` với `connection_config.value: [{ label, value }]` (value là chuỗi).
 - Option từ API: `variables.data_source` loại `api` (`request_config`, `response_mapping`, `connection_config.base_url`).
-- Địa chỉ API nội bộ / đổi theo môi trường (DEV/STG/PROD): `connection_config.base_url` (hoặc `url` của `call_api`) viết `@{NAME}` — biến do người dùng tạo, giá trị theo từng môi trường nằm ở Variable Service, **không** trong JSON; lib ≥ 5.8.3. Chi tiết: `../dynaform-data-source/SKILL.md`.
+- Địa chỉ API nội bộ / đổi theo môi trường (DEV/STG/PROD): `connection_config.base_url` (hoặc `url` của `call_api`) viết `@{NAME}` — biến thuộc project của form (hoặc biến global cũ), giá trị theo từng môi trường nằm ở Variable Service, **không** trong JSON; lib ≥ 5.8.3 (theo project từ 6.8.0). Chi tiết: `../dynaform-data-source/SKILL.md`.
+- Danh mục Define gom 1 request (`def-bus-group/list`, lib ≥ 6.10.0): cấu hình ở Host/Form và gắn `properties.define` trên `select`/`radio-group`/`checkbox-group`, giữ `variables.data_source: {}`. Chi tiết: `../dynaform-data-source/SKILL.md`.
 - Phụ thuộc field khác: `depends_on: ["<name cha>"]` và `path_params: { "<param>": "{$<name cha>}" }`; cấp cha đứng trước.
 - Điền sẵn: `default_values` (cố định); ở host dùng `data.dataUserFill`. Không đưa token/secret vào form.
 - Mẫu JSON chính xác: `references/form-json.md` §6.

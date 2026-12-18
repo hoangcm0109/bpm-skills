@@ -1,7 +1,7 @@
-# 9 server tool của dynaform-service (MCP)
+# 14 server tool của dynaform-service (MCP)
 
 > Nguồn: schema của connector `dynaform-service` đang kết nối. Danh sách thật của một server: gọi `tools/list` — nếu khác bảng này thì tin `tools/list`.
-> Đồng bộ lần cuối 2026-11-09. Source MCP cũ `src/modules/mcp` đã xoá khỏi `dynaform-service` (commit `927f207`); không còn file mô tả MCP trong repo đó.
+> Đồng bộ lần cuối 2026-12-18 (bổ sung `list_env_variables`, `delete_form_design`, `promote_form_design`, `create_env_variable`, `update_env_variable` từ schema connector hiện tại). Source MCP cũ `src/modules/mcp` đã xoá khỏi `dynaform-service` (commit `927f207`).
 
 Domain công khai: `https://test-forms.dnu.edu.vn` — đọc: `/query/v1`, ghi: `/command/v1`.
 
@@ -97,6 +97,18 @@ Quy tắc dùng:
 | `view` | string | không | enum: `full`, `agent`; default `full` | `agent` = bản tóm tắt, bỏ IP/fingerprint/callback/validation |
 | `include_data` | boolean | không | chỉ có tác dụng khi `view=agent` | `true` ⇒ kèm `submission_data` |
 
+### `list_env_variables` — Danh sách biến môi trường
+
+- **REST**: `GET https://test-forms.dnu.edu.vn/query/v1/env-variables`
+- **Annotations**: readOnly=true, destructive=false, idempotent=true, openWorld=false
+- **Mô tả**: Liệt kê biến môi trường `@{NAME}` (mỗi item có `dev`/`stg`/`prod`). Backend hiện tại hỗ trợ lọc theo `project_id` và `include_projects=true` (mặc định không truyền `project_id` chỉ trả biến `global`); kiểm schema connector trước khi truyền thêm tham số.
+
+| Tham số | Kiểu | Bắt buộc | Ràng buộc | Mô tả |
+|---|---|---|---|---|
+| `keyword` | string | không | | Từ khoá tìm theo tên biến |
+| `page` | integer | không | ≥ 1; default `1` | Trang, bắt đầu từ 1 |
+| `limit` | integer | không | default `20` | Số bản ghi mỗi trang |
+
 
 ## Nhóm ghi (command, POST)
 
@@ -180,10 +192,58 @@ Quy tắc dùng:
 | `base_version` | integer | không | ≥ 0 | Version mới nhất client thấy lúc mở nháp |
 | `force` | boolean | không |  | true ⇒ phát hành dù DEV có version mới hơn |
 
+### `delete_form_design` — Xoá mềm form ở DEV
+
+- **REST**: `DELETE https://test-forms.dnu.edu.vn/command/v1/form-designs/{id}`
+- **Annotations**: readOnly=false, destructive=true, idempotent=false, openWorld=false
+- **Mô tả**: Xoá mềm cả lineage form ở DEV (mọi version ở DEV + sub-form + components; runtime đang active chuyển `ARCHIVED`). Lỗi `404` khi không tồn tại/đã xoá; `400` khi là sub-form; `409` khi lineage còn bản ở môi trường khác DEV (`STG`/`PROD`/`TEST`/`UAT`/`LAB`). Có ghi audit `form.delete`. **CHỈ gọi khi người dùng đã xác nhận rõ form cần xoá.**
+
+| Tham số | Kiểu | Bắt buộc | Ràng buộc | Mô tả |
+|---|---|---|---|---|
+| `id` | string | **có** | format uuid | id version root bất kỳ của lineage ở DEV |
+
+### `promote_form_design` — Đẩy form lên STG hoặc PROD
+
+- **REST**: `POST https://test-forms.dnu.edu.vn/command/v1/form-designs/{id}/publish`
+- **Annotations**: readOnly=false, destructive=true, idempotent=false, openWorld=false
+- **Mô tả**: Đẩy form lên môi trường đích `STG` hoặc `PROD` theo chuỗi bắt buộc forward-only `DEV → STG → PROD` (lên `STG` khi bản ở `DEV` đã `PUBLISHED`; lên `PROD` khi bản ở `STG` đã `PUBLISHED`). Ảnh hưởng môi trường thật; có ghi audit `form.publish`. **CHỈ gọi khi người dùng đã xác nhận rõ form, version và môi trường đích.**
+
+| Tham số | Kiểu | Bắt buộc | Ràng buộc | Mô tả |
+|---|---|---|---|---|
+| `id` | string | **có** | format uuid | id form/version nguồn ở môi trường ngay trước môi trường đích |
+| `environment` | string | **có** | `STG` \| `PROD` | Môi trường đích |
+
+### `create_env_variable` — Tạo biến môi trường
+
+- **REST**: `POST https://test-forms.dnu.edu.vn/command/v1/env-variables`
+- **Annotations**: readOnly=false, destructive=false, idempotent=false, openWorld=false
+- **Mô tả**: Tạo biến môi trường `@{NAME}` dùng trong form (`name` chữ HOA, số, gạch dưới, tối đa 64 ký tự; `value_per_env: { dev, stg, prod }`). `400` nếu tên/giá trị không hợp lệ, `409` nếu tên đã có. Có ghi audit `env_variable.create`.
+- **Lưu ý tương thích**: backend `dynaform-service` từ `2026-12-04` bắt buộc `project_id` (UUID) khi tạo biến (`CreateEnvVariableDto`); schema MCP connector hiện tại chưa khai báo `project_id` — kiểm `tools/list` trước khi gọi kẻo lỗi `400`.
+
+| Tham số | Kiểu | Bắt buộc | Ràng buộc | Mô tả |
+|---|---|---|---|---|
+| `name` | string | **có** | maxLength 64 | Tên biến dùng trong form là `@{TÊN}` (VD: `USER_API`) |
+| `value_per_env` | object | **có** | `{ dev?, stg?, prod? }` | Giá trị theo từng môi trường; môi trường không gửi = chưa có giá trị |
+| `display_name` | string | không | maxLength 255 | Tên hiển thị |
+| `description` | string | không | | Mô tả |
+
+### `update_env_variable` — Sửa biến môi trường
+
+- **REST**: `PUT https://test-forms.dnu.edu.vn/command/v1/env-variables/{id}`
+- **Annotations**: readOnly=false, destructive=false, idempotent=true, openWorld=false
+- **Mô tả**: Sửa biến môi trường `@{NAME}` theo `id` (lấy từ `list_env_variables`): tên hiển thị, mô tả, giá trị từng môi trường. Tên biến (`key_path`) không đổi được. Môi trường không gửi thì giữ nguyên; gửi chuỗi rỗng `""` thì xoá giá trị môi trường đó. Có ghi audit `env_variable.update`.
+
+| Tham số | Kiểu | Bắt buộc | Ràng buộc | Mô tả |
+|---|---|---|---|---|
+| `id` | string | **có** | | id biến môi trường |
+| `display_name` | string | không | | Tên hiển thị mới |
+| `description` | string | không | | Mô tả mới |
+| `value_per_env` | object | không | `{ dev?, stg?, prod? }` | Chỉ môi trường có mặt được ghi đè; chuỗi rỗng = xoá giá trị môi trường đó |
+
 ## Ghi chú phạm vi
 
-- **Không có tool xoá form**: connector không có tool delete, và backend `dynaform-service` không có route DELETE trong `form-design.command.controller.ts`.
-- **Chưa có tool cho** `edit`, `status`, `rollback`, `publish` trực tiếp, `by-bpm/...` đang có trong backend `form-design.command.controller.ts`.
+- **Chưa có tool riêng cho** `edit`, `status`, `rollback`, `public` (`POST :id/public`), `dev-draft` (`POST :id/dev-draft`), `publish-all` (`POST :id/publish-all`), `by-bpm/...` đang có trong backend `form-design.command.controller.ts`.
+- **Tham số backend mới chưa có trên schema connector**: `GET :id?active=true`, `POST :id/clone` `detach_bpm_process`, `GET /env-variables` (`project_id`, `include_projects`), `POST /env-variables` (`project_id`). Kiểm `tools/list` trước khi dùng.
 - `CORE` là môi trường đã bỏ (gộp vào `DEV`). Source backend hiện tại (`env-datasource.resolver.ts`) từ chối `CORE`; mô tả/enum tool trên connector có thể vẫn ghi `CORE` — không truyền, dùng `DEV` hoặc bỏ trống.
 - `save_form_design`: `form_components` đòi vỏ ngoài `{ kind, data_lang, sort_order, variable_name, item_control }` cho mỗi phần tử gốc (đã kiểm 2026-11-09 với form login 5 control phẳng); xem `dynaform-build-form/references/form-json.md` §13.
 

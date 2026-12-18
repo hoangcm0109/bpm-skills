@@ -71,7 +71,7 @@ Chọn nhanh: field đứng cạnh nhau trong một nhóm → chỉ cần `colSp
 - `columns.gap` (mặc định `"1rem"`), `columns.stackOnMobile: "yes"|"no"` (mặc định `yes`: dưới 768px các cột xếp chồng).
 - Con của cột nào khai `tabId` đúng cột đó (`col-0` là cột đầu). **Bắt buộc** — thiếu `parent_tab_id` thì con rơi vào ngăn `default`, không hiện đúng cột.
 - Trong mỗi cột, con lại dùng `colSpan` trên lưới 12 cột của chính cột đó (mặc định 12 = đầy cột).
-- Khi nào dùng `columns` thay `colSpan`: cột rộng khác nhau; cột chứa **nhiều control dọc** (vd cột trái ảnh + chú thích); muốn tự xếp chồng cả cột trên mobile.
+- Khi nào dùng `columns` thay `colSpan`: cột rộng khác nhau; cột chứa **nhiều control dọc** (vd cột trái ảnh + chú thích); muốn tự xếp chồng cả cột trên mobile. (Từ lib ≥ 6.7.0 hỗ trợ tối đa 12 bucket cho form import cũ — tổng span > 12 tự xuống hàng; palette editor vẫn giữ 2–4 cột.)
 
 ```jsonc
 { "type": "columns", "name": "two", "columns": { "count": 2, "spans": [8, 4] } },
@@ -200,6 +200,8 @@ Hỏi xác nhận, gọi API, mở dialog (điền sẵn từ dòng, chờ xác 
 
 Biểu thức chạy bằng `new Function` ở **phạm vi toàn cục** — chỉ thấy `value`, `row`, `get`, không thấy field của form. Cần dữ liệu ngoài (vd bảng tra mã → tên) thì để một step `run_script` gán vào `window.<tên>` rồi `push_table` làm mới bảng; biểu thức lỗi → ô trống + cảnh báo console.
 
+**Chọn dòng làm giá trị bảng & khoá chọn dòng (lib ≥ 6.8.2)**: khi `props.table.rowSelection` là `"checkbox"` hoặc `"radio"` (preview/release), danh sách các dòng đang chọn được ghi vào giá trị form của chính bảng (`form.setValue`) và bắn event `change` (dùng để bật/tắt nút thao tác hàng loạt hoặc đưa vào `for_each`). Thêm `props.table.rowSelectionDisabledWhen` — biểu thức JS (biến `row`, `get`) trả truthy để khoá checkbox của dòng đó.
+
 Ngoài ra, nhiều nhu cầu chỉ là **diện mạo**: dùng `custom` (class Tailwind / CSS cho khung ngoài, ô nhập, nhãn) trước khi nghĩ tới viết control mới.
 
 ## Nút (`button`, `submit-button`, `reset-button`)
@@ -218,7 +220,7 @@ Ngoài ra, nhiều nhu cầu chỉ là **diện mạo**: dùng `custom` (class T
 - **Xem trước (lib ≥ 5.6.3)**: bấm biểu tượng mắt trên file đã tải mở dialog — **PDF** và ảnh trong `iframe` (PDF được tải về thành blob `application/pdf` rồi nhúng, vì server file hay trả `Content-Disposition`/`X-Frame-Options` làm iframe hiện trang "buồn"; không tải được do CORS thì nhúng thẳng URL), **DOC/DOCX, XLS/XLSX, PPT/PPTX** qua `https://view.officeapps.live.com/op/view.aspx?src=<URL mã hoá>` (**URL file phải truy cập công khai**), định dạng khác → liên kết "Mở trong tab mới". Dialog luôn có liên kết mở tab mới. File `localOnly` xem được PDF/ảnh (blob nội bộ), file Office báo "chưa được tải lên".
 - **Giá trị có sẵn hiện vào danh sách** (lib ≥ 5.6.3): giá trị đặt từ ngoài (`default`, `set_values` ở flow nạp bản ghi) hiện thành file trong danh sách (để xem/xoá); chỉ điền khi danh sách đang trống. Tên file lấy từ đoạn cuối của URL.
 - Nút xem / tải / xoá trong danh sách file không còn gửi form (lib ≥ 5.6.5; trước đó chúng là `<button>` không type nên bấm vào kích hoạt submit + toast "Vui lòng sửa N lỗi").
-- **`localOnly` (lib ≥ 5.4.0)**: không upload, lib giữ `File` trong trình duyệt và form chỉ lưu chuỗi `local-file://<id>` (validation, reset, `set_values`, submit vẫn là chuỗi thường). Gửi file thật bằng step `call_api` có `bodyEncoding: "multipart"` (xem `dynaform-logic-events`). Mất file (tải lại trang) → bước gửi báo lỗi, chọn lại.
+- **`localOnly` (lib ≥ 5.4.0)**: không upload, lib giữ `File` trong trình duyệt và form chỉ lưu chuỗi `local-file://<id>` (validation, reset, `set_values`, submit vẫn là chuỗi thường). Gửi file thật bằng step `call_api` có `bodyEncoding: "multipart"` (xem `dynaform-logic-events`). Mất file (tải lại trang) → bước gửi báo lỗi, chọn lại. (Lib ≥ 6.9.1 sửa lỗi `localOnly` làm mất file ngay sau khi chọn.)
 
 ## Hiện/ẩn và khoá control bằng logic
 
@@ -246,6 +248,7 @@ Nếu vẫn phải dùng:
 - Component thu dữ liệu phải có `name`; `text`/`image`/`divider` không cần ràng buộc nhưng vẫn cần `name` duy nhất trong form.
 - Cấu hình riêng của một type nằm ở `props` (passthrough vào `editable_props.properties`). Chỉ truyền khoá bạn **đã xác nhận** từ docs/builder; khoá lạ vẫn được lưu nhưng có thể không có tác dụng.
 - Gặp control cấu hình phức tạp (table, matrix, file, record-*, custom-embed): dựng khung bằng JSON, sau đó mở builder để cấu hình chi tiết và Save. Riêng `custom-embed` còn cần Lưu trong hộp "Mã nhúng" để sinh Tailwind.
+- Hỗ trợ form import (lib ≥ 6.7.0): `properties.image.urlField` (đọc URL ảnh từ một field của form, rỗng hiện "Chưa có ảnh") và `properties.visibleWhen` / `properties.readonlyWhen` (biểu thức AST an toàn theo `$Field`, không `eval`).
 
 ## Style tuỳ chỉnh — CSS thuần / class Tailwind (lib ≥ 4.6.0)
 

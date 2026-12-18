@@ -3,6 +3,21 @@
 Phiên bản plugin (`version` trong manifest) tăng mỗi khi nội dung skill đổi — Claude Code chỉ cập nhật khi `version` tăng.
 Cách cập nhật: xem [README → Cài đặt & cập nhật](README.md#cài-đặt--cập-nhật).
 
+## 0.17.0 — 2026-12-18 (khớp lib v6.10.1: biến ENV theo project, table selection, idForms, activeOnly, nguồn database, Define batching, 14 MCP tool)
+
+Đồng bộ skill từ lib `v6.6.0` lên `v6.10.1` (`fe_dynaform` tag `v6.10.1`, commit `4289473`), `dynaform-service`, `mfe-dynaform` và schema 14 MCP server tool ngày 2026-12-18. Host: `mfe-dynaform` và `mfe-workflow` ghim `#v6.10.1`, `mfe-shell-app` nạp `vendor/dnu-dynaform-builder-6.10.1.tgz`.
+
+- **`dynaform-embed-lib`** (+ `references/examples.md`): tag mẫu `#v6.10.1`, mẹo lockfile pnpm (tag object `3ea7c25…` → commit `4289473…`), trạng thái ba host; bổ sung mục Từ `6.7.0`, `6.8.0 → 6.8.2`, `6.9.0 → 6.9.3`, `6.10.0 → 6.10.1`; thêm prop `idForms`, `activeOnly`, `DynamicFormBuilderHandle.getFormHandle`, `config.define` + `setGlobalDefineConfig` / `clearDefineBatchCache`, `docs/DEFINE_BATCHING.md`.
+- **`dynaform-data-source`**: biến môi trường `@{NAME}` theo `project_id` (`scope: "project"`, thắng biến global cũ, thiếu giá trị thì không rơi về global); `GET /v1/form-designs/:id` trả sẵn `env_values` (hỗ trợ form public), `REF_KEYS` đủ `authConfig`/`linkUrl`/`uploadApiUrl`/`uploadHeaders`/`uploadAuth`, `navigate.download` thay trong `headers`/`body`; thêm mục **Danh mục Define gom request (`properties.define`, 6.10.0)**, **Nguồn `database` (6.9.3)** và **Ngữ cảnh người dùng `@{runtime.user.*}` (6.7.0)**.
+- **`dynaform-components`**: `columns` tới 12 bucket khi import; `table` bật `rowSelection` publish mảng dòng chọn thành giá trị field + bắn `change`, thêm `props.table.rowSelectionDisabledWhen` (6.8.2); sửa `file` `localOnly` (6.9.1); ghi chú `image.urlField`, `visibleWhen`/`readonlyWhen` cho form import (6.7.0).
+- **`dynaform-logic-events`**: thêm `table` vào event `change` (6.8.2); `$runtime.user.<path>` (6.7.0); `navigate.download` hỗ trợ `POST` kèm body/headers và thay `@{NAME}` (6.7.0 / 6.10.1); `RequestFieldMapping.omitEmpty` (6.7.0).
+- **`dynaform-mfe-module`**: cập nhật `CreateFormDialog` ("Tạo form mới" gắn project), đánh dấu & khoá form workflow (`bpm_process_id`, `detach_bpm_process` khi clone), `is_public`, `publish-all`, `use_draft_on_dev`; bỏ `useEnvValues`; trang Biến môi trường có cột/lọc Project (`include_projects=true`); tag `#v6.10.1` + `@dnu/mfe-shell-runtime` `#shell-runtime-v0.1.3`.
+- **`dynaform-build-form`** (`SKILL.md`, `references/form-json.md`, `references/checklist.md`): cập nhật cách tạo form ở `mfe-dynaform`, biến ENV theo project, Define batching (`properties.define`), `table.rowSelectionDisabledWhen`, `image.urlField`, `visibleWhen`/`readonlyWhen`.
+- **`dynaform-agent-tools`** (`SKILL.md`, `references/server-tools.md`): nâng từ 9 lên **14 server tool** (bổ sung `list_env_variables`, `create_env_variable`, `update_env_variable`, `delete_form_design`, `promote_form_design`), ghi chú `project_id` chưa có trên schema connector cho `create_env_variable` so với backend mới.
+- **`.codex-plugin/plugin.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `README.md`**: tăng `version` lên `0.17.0`, sửa chữ "kiểm tra bằng script" cũ trong `longDescription`, cập nhật bảng version và số MCP tool.
+- **Không đổi skill**: các sửa lỗi nội bộ (overlay z-index, dialog width ở `mfe-dynaform`, timeout RPC `variable-resolver`, log lỗi variable dispatcher, CORS `x-tenant-domain` với workflow API).
+- **Chưa làm / chưa kiểm**: nội dung mới đối chiếu từ mã nguồn, tài liệu và unit test trong `fe_dynaform` / `dynaform-service` / `mfe-dynaform`; chưa dựng form thử chạy trực tiếp trên trình duyệt cho Define batching (`properties.define`), nguồn `database`, `idForms`, `rowSelectionDisabledWhen`; schema MCP connector `create_env_variable` hiện chưa khai báo `project_id` khớp backend mới (`CreateEnvVariableDto`).
+
 ## 0.16.2 — 2026-12-09 (bổ sung: chuyển trang SPA trong mfe-shell-app)
 
 Chỉ thêm tài liệu. Đối chiếu `mfe-shell-app/src/App.tsx` (nhận `mfe:shell:navigate` / `shell:navigate`, `resolveNavigateTarget`, `isReachablePath`) và `src/components/ModuleRuntime.tsx` (form thường theo menu item `id_form`, `dataUserFill`, remount theo `pathname`).

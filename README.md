@@ -20,11 +20,11 @@ Một repo, một plugin, dùng được cho **Claude Code** và **Codex**.
 | [`dynaform-data-source`](skills/dynaform-data-source/SKILL.md) | Option tĩnh/API/phụ thuộc, giá trị điền sẵn |
 | [`dynaform-embed-lib`](skills/dynaform-embed-lib/SKILL.md) | Cài đặt & nhúng lib vào app/MFE |
 | [`dynaform-mfe-module`](skills/dynaform-mfe-module/SKILL.md) | Quy ước trong repo mfe-dynaform |
-| [`dynaform-agent-tools`](skills/dynaform-agent-tools/SKILL.md) | Tool cho AI agent: 9 server tool (MCP dynaform-service), client tool trong editor, giao thức SSE gateway ⇄ editor, nối host / chat UI ngoài |
+| [`dynaform-agent-tools`](skills/dynaform-agent-tools/SKILL.md) | Tool cho AI agent: 14 server tool (MCP dynaform-service), client tool trong editor, giao thức SSE gateway ⇄ editor, nối host / chat UI ngoài |
 
 ## Cài đặt & cập nhật
 
-Phiên bản hiện tại: **0.16.2** (xem [`CHANGELOG.md`](CHANGELOG.md)) — khớp lib `@dnu/dynaform-builder` tag `v6.6.0` (tên component mới: host `DynamicFormBuilder`, core `DynamicCoreBuilder`, không còn `shellUrl`; lib < 6 dùng tên cũ, xem bảng đổi tên trong `dynaform-embed-lib`); các tính năng 5.3.0–5.6.6 nằm trong tag `v5.6.7` (không có tag riêng); riêng **biến môi trường** `@{NAME}` cần tag `v5.8.3` trở lên (các thay đổi 5.7.x chưa đối chiếu); riêng khoá `showShadow` của container card cần tag `v5.9.0` trở lên; riêng `@{NAME}` ở `navigate`/upload/Link/Image cần `v6.3.0` trở lên; riêng chart ECharts, kiểu chart mới (gauge gộp vào `chart`), `dataset_mapping` và `inputs.from.dataset` của embed cần `v6.4.0` trở lên; riêng chiều cao control (`styles.height`) cần `v6.6.0` trở lên; riêng `dynaform-agent-tools` cần bản lib có agent bridge (export `createSseRunAgentTurn`) — **không có trong `v5.6.7`**, kiểm tag bằng `git ls-remote --tags` trước khi ghi version.
+Phiên bản hiện tại: **0.17.0** (xem [`CHANGELOG.md`](CHANGELOG.md)) — khớp lib `@dnu/dynaform-builder` tag `v6.10.1` (tên component mới: host `DynamicFormBuilder`, core `DynamicCoreBuilder`, không còn `shellUrl`; lib < 6 dùng tên cũ, xem bảng đổi tên trong `dynaform-embed-lib`); các tính năng 5.3.0–5.6.6 nằm trong tag `v5.6.7` (không có tag riêng); **biến môi trường** `@{NAME}` cần tag `v5.8.3` trở lên (theo project của form cần `v6.8.0`+, `form.env_values` từ `GET /form-designs/:id` và `REF_KEYS` đầy đủ cần `v6.9.3`+, `navigate.download` thay trong `headers`/`body` cần `v6.10.1`); khoá `showShadow` cần `v5.9.0`+; `@{NAME}` ở `navigate`/upload/Link/Image cần `v6.3.0`+; chart ECharts, kiểu chart mới (gauge gộp vào `chart`), `dataset_mapping` và `inputs.from.dataset` cần `v6.4.0`+; chiều cao control (`styles.height`) cần `v6.6.0`+; `$runtime.user.*`, `navigate.download` POST, `visibleWhen`/`readonlyWhen`, `image.urlField` cần `v6.7.0`+; `table` selected rows và `rowSelectionDisabledWhen` cần `v6.8.2`+; `idForms` cần `v6.9.0`+; `activeOnly` cần `v6.9.2`+; nguồn `database` cần `v6.9.3`+; Define batching (`properties.define`) cần `v6.10.0`+; riêng `dynaform-agent-tools` cần bản lib có agent bridge (export `createSseRunAgentTurn`) — **không có trong `v5.6.7`**, kiểm tag bằng `git ls-remote --tags` trước khi ghi version.
 
 ### Claude Code
 
@@ -52,7 +52,7 @@ Hai lệnh trên cũng có trong menu `/plugin` của Claude Code. Skill mới c
 Kiểm tra đã lên đúng bản:
 
 ```bash
-claude plugin list        # dòng bpm-skills@bpm-skills phải hiện Version: 0.6.2
+claude plugin list        # dòng bpm-skills@bpm-skills phải hiện Version: 0.17.0
 ```
 
 Lưu ý:

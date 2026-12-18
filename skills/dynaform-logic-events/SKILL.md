@@ -33,7 +33,7 @@ Tài liệu cho Agent dựng form. Các khoá `events`, `rules`, `flow` bên dư
 | `click` | bấm vào control | `button`, `submit-button`, `reset-button`, `link`, `text`, `image` (+ mặc định mọi type không liệt kê: container, grid, columns, tab, steps, list, table, file…) |
 | `dblclick` | bấm đúp | `button` |
 | `hover` | rê chuột | `button`, `link`, `text`, `image` + mặc định các type không liệt kê |
-| `change` | giá trị đổi | `input`, `textarea`, `number`, `email`, `password`, `tel`, `url`, `select`, `checkbox`, `checkbox-group`, `radio-group`, `switch`, `date-picker`, `range-picker`, `time-picker`, `rate`, `record-picker`, `record-gallery`, `stat-cards`, `sortable-list` |
+| `change` | giá trị đổi | `input`, `textarea`, `number`, `email`, `password`, `tel`, `url`, `select`, `checkbox`, `checkbox-group`, `radio-group`, `switch`, `date-picker`, `range-picker`, `time-picker`, `rate`, `table` (lib ≥ 6.8.2 khi bật `rowSelection`), `record-picker`, `record-gallery`, `stat-cards`, `sortable-list` |
 | `load` | khi control **mount** (lúc form nạp; và **mỗi lần dialog chứa nó mở lại**) | mọi type **trừ** dialog/drawer/bottom-sheet. |
 | `open` / `close` | overlay mở / đóng (nút, Esc, click ngoài, step `dialog`, hàng bảng…) | chỉ `dialog`, `drawer`, `bottom-sheet`. Mở từ một dòng loop/list → flow chạy trong dòng đó (`$row.data`) |
 | `condition` | **mọi giá trị form đổi** (debounce 250 ms), kiểm lại toàn form | **mọi type** (không phát từ chính control) |
@@ -123,7 +123,7 @@ Từ hai thao tác có phụ thuộc nhau (dùng kết quả bước trước, r
 | `$row.data.<field>`, `$row.index` | dòng bảng/loop/list đang chạy (trong `for_each`: phần tử hiện tại) |
 | `$event.type`, `$event.payload.<path>` | event hiện tại (payload của embed/control/menu) |
 | `$error.message` | trong `catch` |
-| `$runtime.userId` / `tenantId` / `permissions` | ngữ cảnh người dùng do host cấp |
+| `$runtime.userId` / `tenantId` / `permissions` / `user.<path>` | ngữ cảnh người dùng do host cấp (`$runtime.user.*` từ lib ≥ 6.7.0: đặt qua `setRuntimeUser` hoặc tự đọc JWT từ cookie `access_token`) |
 | `$forms.<alias>.values.<name>`, `$layout.vars.<n>`, `$queries.<id>.data` | chỉ khi form chạy trong layout nhiều form |
 
 Template `{{…}}` dùng được ở `template.template`, `show_message.message`, `navigate.url`.
@@ -169,7 +169,7 @@ Chỉ tham chiếu tới `name` đã có trong form và `$steps.<id>` có trong 
 | `dialog` | `action`: `open\|close\|toggle`, `target` (name dialog/drawer/bottom-sheet); `fillFromRow?`, `awaitSubmit?` | mở từ dòng loop/list → nội dung dialog đọc dòng đó. `fillFromRow: true` (flow chạy cho một dòng: hành động hàng của table, dòng loop): control trong dialog có **tên biến trùng khoá của dòng** được điền sẵn. `awaitSubmit: true`: mở dialog rồi **dừng ở step này** — nút xác nhận / gửi của dialog (footer action `confirm`/`submit`) cho flow chạy tiếp, `output.values` = giá trị trong dialog; đóng dialog bằng cách khác (X, Esc, click ngoài) → flow dừng, không báo lỗi |
 | `confirm` | `message` (chuỗi hoặc ValueSource, có `{{$row.data.name}}`), `title?`, `confirmLabel?` (mặc định "Tiếp tục"), `cancelLabel?` (mặc định "Hủy"), `destructive?` (nút đỏ) | hỏi người dùng đồng ý trước khi chạy tiếp (thay confirm modal). Bấm Hủy / Esc → **flow dừng lặng lẽ** (xem "Huỷ" bên dưới) |
 | `show_message` | `level`: `success\|error\|warning\|info`, `message` (chuỗi hoặc ValueSource, có `{{…}}`) | toast |
-| `navigate` | `url` (có `{{…}}`; lib ≥ 6.3.0 cũng nhận `@{NAME}` biến môi trường, ví dụ `@{PORTAL}/home`), `newTab?`, `delayMs?`, `pathMapping?`, `queryMapping?`, `download?: { authConfig?, fileName? }` | `download` tải file **tại tab hiện tại** kèm header Authorization. `delayMs` để người dùng kịp đọc toast. Chỉ `https://` hoặc đường dẫn nội bộ. **Đổi trang kiểu SPA hay tải lại trang tuỳ nơi form chạy — xem §7.17** |
+| `navigate` | `url` (có `{{…}}`; lib ≥ 6.3.0 cũng nhận `@{NAME}` biến môi trường, ví dụ `@{PORTAL}/home`), `newTab?`, `delayMs?`, `pathMapping?`, `queryMapping?`, `download?: { method?, headers?, bodyMode?, body?, bodyMapping?, authConfig?, fileName? }` | `download` tải file **tại tab hiện tại** kèm header Authorization (lib ≥ 6.7.0 hỗ trợ `POST` kèm JSON body; lib ≥ 6.10.1 thay `@{NAME}` ở cả `url`, `headers` và `body`). `delayMs` để người dùng kịp đọc toast. Chỉ `https://` hoặc đường dẫn nội bộ. **Đổi trang kiểu SPA hay tải lại trang tuỳ nơi form chạy — xem §7.17** |
 | `push_table` | `tableId`, `mode`: `rows\|request`, `rows`/`total` (mode rows), body (mode request), `keepPage?` | đẩy dữ liệu vào `table` / `record-gallery`; `request` = bảng tự gọi lại API của nó (về trang 1; `keepPage: true` giữ trang). **Trong ví dụ khoá gọn viết `tableId` = name của table; khi viết JSON phải là `item_control.id` của table** |
 | `embed_command` | `target` (name custom-embed), `command`, `payload?` | gửi lệnh vào embed đang hiển thị (`dfb.onCommand`) |
 | `emit_event` | `eventName`, `payload?: { khoá: ValueSource }` | phát `CustomEvent` ra `window` cho app host lắng nghe |
@@ -184,7 +184,7 @@ Chỉ tham chiếu tới `name` đã có trong form và `$steps.<id>` có trong 
 | `method` | `GET` (mặc định) \| `POST` \| `PUT` \| `PATCH` \| `DELETE` |
 | `headers` | object tĩnh (không để token) |
 | `authConfig` | `{ type: "none"\|"bearer"\|"basic"\|"api_key", token_source: "system"\|"manual", token? }` — **dùng `token_source: "system"`**; không ghi token vào form |
-| `pathMapping` / `queryMapping` / `headerMapping` | `[{ source: ValueSource, target, required? }]`. `pathMapping` thay `{id}` trong `url`; `required: true` → lỗi nếu giá trị rỗng |
+| `pathMapping` / `queryMapping` / `headerMapping` | `[{ source: ValueSource, target, required?, omitEmpty? }]`. `pathMapping` thay `{id}` trong `url`; `required: true` → lỗi nếu giá trị rỗng; `omitEmpty: true` (lib ≥ 6.7.0, dùng chung `RequestFieldMapping` cả ở `bodyMapping`) → bỏ khoá khỏi object nếu giá trị rỗng |
 | `bodyMode` | `static` (dùng `body` nguyên văn) \| `mapping` (`bodyMapping: [{source,target}]`) \| `form` (**cả form**, đúng dạng payload submit) \| `tree` (Recursive Mapping Builder — làm trong builder) |
 | `bodyEncoding` | `json` (mặc định) \| `multipart` (lib ≥ 5.4.0): gửi `multipart/form-data` (trình duyệt tự đặt Content-Type + boundary). Mỗi khoá cấp 1 của body: `null`/`undefined` bỏ qua; chuỗi `local-file://…` (file của control `file` có `localOnly`) hoặc `Blob` → phần file; object/mảng → JSON text; còn lại → chuỗi. Mất file → lỗi "chọn lại" |
 | `applyResponseMapping` | chỉ với `apiRef`: ghi response vào field theo Response Mapping của Data Source |

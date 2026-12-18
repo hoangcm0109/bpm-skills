@@ -1,6 +1,6 @@
 ---
 name: dynaform-agent-tools
-description: Tool cho AI agent làm việc với dynaform — 9 server tool (MCP dynaform-service - list_form_designs, get_form_design, list_form_versions, list_item_controls, list_form_submissions, create_form_draft, save_form_design, clone_form_design, publish_form_draft; tool đọc có view=agent để giảm token), client tool chạy trong editor (get_form_state, add_component, update_component, set_event_flow, load_form_json, validate_form, confirm_action…), giao thức SSE giữa agent gateway và editor, cách nối runAgentTurn / agentClientTools / window.DynaformAgentBridge ở host. Dùng khi tích hợp một hệ thống AI/agent khác với dynaform, viết gateway hoặc agent gọi tool, thêm client tool cho host, hoặc debug agent sửa form.
+description: Tool cho AI agent làm việc với dynaform — 14 server tool (MCP dynaform-service - list_form_designs, get_form_design, list_form_versions, list_item_controls, list_form_submissions, list_env_variables, create_form_draft, save_form_design, clone_form_design, publish_form_draft, delete_form_design, promote_form_design, create_env_variable, update_env_variable; tool đọc có view=agent để giảm token), client tool chạy trong editor (get_form_state, add_component, update_component, set_event_flow, load_form_json, validate_form, confirm_action…), giao thức SSE giữa agent gateway và editor, cách nối runAgentTurn / agentClientTools / window.DynaformAgentBridge ở host. Dùng khi tích hợp một hệ thống AI/agent khác với dynaform, viết gateway hoặc agent gọi tool, thêm client tool cho host, hoặc debug agent sửa form.
 user-invocable: false
 ---
 
@@ -18,10 +18,10 @@ Agent làm việc với dynaform qua **hai lớp tool**. Tách đúng lớp là 
 
 Giao thức giữa gateway và editor (SSE) và cách host nối vào: [`references/bridge-protocol.md`](references/bridge-protocol.md). Ví dụ: [`references/examples.md`](references/examples.md).
 
-## 1. Server tool — 9 tool của `dynaform-service`
+## 1. Server tool — 14 tool của `dynaform-service`
 
-Đọc (`/query/v1`): `list_form_designs`, `get_form_design`, `list_form_versions`, `list_item_controls`, `list_form_submissions`.
-Ghi (`/command/v1`): `save_form_design`, `clone_form_design`, `create_form_draft`, `publish_form_draft`.
+Đọc (`/query/v1`): `list_form_designs`, `get_form_design`, `list_form_versions`, `list_item_controls`, `list_form_submissions`, `list_env_variables`.
+Ghi (`/command/v1`): `save_form_design`, `clone_form_design`, `create_form_draft`, `publish_form_draft`, `delete_form_design`, `promote_form_design`, `create_env_variable`, `update_env_variable`.
 
 - Truy cập qua MCP connector `dynaform-service` (tên tool y hệt; `tools/list` của connector là nguồn đúng). Source MCP cũ trong repo `dynaform-service` đã bị xoá (commit `927f207`), nên không còn endpoint `/api/v1/mcp` để dựa vào. Đường REST tương ứng: xem `references/server-tools.md`.
 - Auth: thiết kế gốc là `Authorization: Bearer <token người dùng>` chuyển tiếp nguyên trạng. Với MCP multi-tenant, token nằm trong `config.auth` của connection `dynaform-service`; token hết hạn ⇒ tool trả `401` — cấp lại token ở connection, không sửa tool.
@@ -33,7 +33,8 @@ Ghi (`/command/v1`): `save_form_design`, `clone_form_design`, `create_form_draft
 - `get_form_design` được ghi audit `form.view` dưới tên chủ token — đừng gọi vòng lặp không cần thiết.
 - Kết quả bị cắt ở 60 000 ký tự: thu hẹp bằng `view=agent`, `page`/`limit`/`search`/`environment`. Không gọi `list_item_controls` bản `full` (~100K ký tự, tự nó đã vượt giới hạn).
 - `view` chỉ dùng được qua MCP khi connector khai báo tham số này (kiểm `tools/list`); chưa có thì tool vẫn trả bản `full`.
-- **Không có tool xoá form.** Vòng đời CRUD: Create = `save_form_design` (không `id`), Read = `get_form_design`/`list_*`, Update = luồng sửa ở trên, Delete = không hỗ trợ.
+- `delete_form_design` xoá mềm cả lineage ở `DEV` (`409` nếu còn bản ở `STG`/`PROD`/…); `promote_form_design` đẩy form forward-only `DEV → STG → PROD`. **Cả hai đều có tác dụng phụ lớn — chỉ gọi khi người dùng đã xác nhận rõ** form, version và môi trường đích.
+- Biến môi trường (`list_env_variables`, `create_env_variable`, `update_env_variable`): backend `dynaform-service` từ 2026-12-04 yêu cầu `project_id` (UUID) khi tạo biến mới — kiểm `tools/list` xem schema connector đã khai báo `project_id` chưa trước khi gọi `create_env_variable` (thiếu sẽ lỗi `400`).
 - Môi trường dùng enum `DEV|STG|PROD|TEST|UAT|LAB`. `CORE` là môi trường đã bỏ (đã gộp vào `DEV`); source backend hiện tại từ chối `CORE`. Mô tả tool trên connector có thể vẫn liệt kê `CORE` — không truyền, dùng `DEV` hoặc bỏ trống.
 
 ## 2. Client tool — chạy trong editor
